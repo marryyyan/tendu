@@ -1,7 +1,9 @@
 import { EX, BY, GROUPS, GOALS, MUSCLES, EQUIP, LEVELS, LEVEL_INFO, WORDS } from './exercises.js';
 import { TEMPLATES, planTime, secs, item, generate, swap, SWITCH } from './plans.js';
 import { S, list, get, put, del, uid, connect, status, backup, restore } from './store.js';
-import { loader, splashOff, gestures } from './flow.js';
+import { THEMES, paint, mark } from './logo.js';
+import { loader, gestures } from './flow.js';
+import { LEN, sound, accord, off, replay } from './intro.js';
 
 const $ = (q, r = document) => r.querySelector(q);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -47,6 +49,8 @@ main.addEventListener('animationend', (e) => { if (e.target === main) main.class
 const planRow = (p, own) => `<div class="plan"><span class="pic">${p.items[0] ? img(p.items[Math.min(p.items.length - 1, Math.floor(p.items.length * .6))].e) : ''}</span>
   <button class="t" data-a="${own ? 'edit' : 'tpl'}" data-v="${esc(p.id)}"><h3>${esc(p.n)}</h3><span class="soft sm">${p.items.length ? `${mins(planTime(p))}, ${p.items.length} Übungen${own ? '' : `, ${LEVELS[p.lv]}`}` : 'Noch leer'}</span></button>
   <button class="go" data-a="start" data-v="${esc(p.id)}" aria-label="${esc(p.n)} starten" ${p.items.length ? '' : 'disabled style="opacity:.35"'}>${I('play')}</button></div>`;
+const farbe = () => (THEMES[prefs().farbe] ? prefs().farbe : 'lavendel');
+const farben = () => `<div class="farben">${Object.entries(THEMES).map(([k, [n, t, bg, fg, pop]]) => `<button data-a="setfarbe" data-v="${k}" aria-pressed="${farbe() === k}"><svg viewBox="-370 -960 1320 1060" style="background:${bg}" aria-hidden="true">${mark(fg, pop)}</svg><span><b>${n}</b><span>${t}</span></span>${farbe() === k ? '<span class="ok">Aktiv</span>' : ''}</button>`).join('')}</div>`;
 const levelOpts = () => `<div class="lvls">${Object.entries(LEVELS).map(([k, n]) => `<button data-a="setlv" data-v="${k}" aria-pressed="${level() === +k}"><b>${n}</b><span>${LEVEL_INFO[k]}</span></button>`).join('')}</div>`;
 const week = () => { // Mo–So mit Minuten je Tag
   const l = list('log'), now = day(Date.now()), mon = new Date(now); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
@@ -69,7 +73,7 @@ function home() {
   <section class="sec"><header><h2>${lv === null ? 'Vorlagen' : 'Vorlagen für dich'}</h2></header><div class="hs">${fit.map(tplCard).join('')}</div></section>
   ${more.length ? `<section class="sec"><header><h2>Für später</h2></header><div class="hs">${more.map(tplCard).join('')}</div></section>` : ''}
   <section class="sec"><header><h2>Einstellungen</h2></header><div class="group">${lv === null ? '' : `<button class="opt" data-a="lvl"><span>Mein Level: ${LEVELS[lv]}</span><span class="lnk" style="line-height:44px">Ändern</span></button>`}
-  <button class="opt" data-a="wgoal"><span>Wochenziel: ${prefs().week ? `${prefs().week} Einheiten` : 'keins'}</span><span class="lnk" style="line-height:44px">Ändern</span></button><button class="opt" data-a="again"><span>Startfragen neu beantworten</span></button></div></section>`;
+  <button class="opt" data-a="wgoal"><span>Wochenziel: ${prefs().week ? `${prefs().week} Einheiten` : 'keins'}</span><span class="lnk" style="line-height:44px">Ändern</span></button><button class="opt" data-a="farbe"><span>Farbwelt: ${THEMES[farbe()][0]}</span><span class="lnk" style="line-height:44px">Ändern</span></button><button class="opt" data-a="start0"><span>Startanimation und Startton</span><span class="lnk" style="line-height:44px">Öffnen</span></button><button class="opt" data-a="again"><span>Startfragen neu beantworten</span></button></div></section>`;
 }
 
 // ---------- Einrichtung ----------
@@ -94,11 +98,10 @@ function drawFlow(dir) {
   if (dir || !moved) { const h = $('h1', flow); h.tabIndex = -1; h.focus({ preventScroll: true }); } else { $('.fb', flow).scrollTop = y; if (last) [...flow.querySelectorAll('[data-a]')].find((b) => b.dataset.a === last.a && (b.dataset.v || '') === last.v)?.focus({ preventScroll: true }); }
 }
 const preload = (ids) => Promise.all(ids.map((id) => { const i = new Image(); i.src = `thumbs/${id}.webp`; return i.decode().catch(() => {}); }));
-const poses = (goals) => [...new Set(['demiplie', ...goals.map((g) => GPIC[g][0]), 'portdebras', 'schmetterling', 'ausfall', 'arabesque'])].slice(0, 6);
 async function finishFlow() {
   const o = ob; setPrefs({ level: o.level, week: o.week, onb: 1, auto: { ...prefs().auto, min: o.min, goals: o.goals, eq: o.eq, lv: o.level } }); F = F0();
   const opt = { ...autoOpts(), fav: fav() }, n = EX.filter((e) => e.lv <= o.level && e.eq.every((q) => o.eq.includes(q))).length; let plan;
-  const ok = await loader(flow, { title: 'Dein Plan wird zusammengestellt', ms: 4200, poses: poses(o.goals), steps: [{ t: `Level „${LEVELS[o.level]}“ einstellen` }, { t: `Aus ${n} passenden Übungen auswählen`, run: () => { plan = generate(opt); } }, { t: 'Aufwärmen und Ausklang einplanen', run: () => preload(plan ? plan.items.map((i) => i.e) : []) }, { t: 'Tänzerin vorbereiten', run: () => stage.load() }] });
+  const ok = await loader(flow, { title: 'Dein Plan wird zusammengestellt', ms: 4200, steps: [{ t: `Level „${LEVELS[o.level]}“ einstellen` }, { t: `Aus ${n} passenden Übungen auswählen`, run: () => { plan = generate(opt); } }, { t: 'Aufwärmen und Ausklang einplanen', run: () => preload(plan ? plan.items.map((i) => i.e) : []) }, { t: 'Tänzerin vorbereiten', run: () => stage.load() }] });
   if (!ok) return;
   const id = newPlan(freeName('Mein Startplan'), plan.items, plan.rest), p = get(id); V = { tab: 'training', page: '', id }; render(true);
   flow.innerHTML = `<div class="fb in done"><span class="okc">${I('ok')}</span><h1>Dein Plan ist fertig</h1><p class="soft">${ptime(p)}, ${o.week === 7 ? 'jeden Tag' : `${o.week} Mal pro Woche`}</p><ol class="plist">${p.items.map((it) => `<li><span class="pic">${img(it.e)}</span><b>${BY[it.e].n}</b><span class="soft sm">${amount(it)}</span></li>`).join('')}</ol></div>
@@ -145,7 +148,7 @@ dlg.addEventListener('click', (e) => { if (e.target === dlg) soft(); });
 const words = (e) => { const t = [e.n, e.fr, ...e.d, e.tip].join(' '), w = WORDS.filter(([r]) => r.test(t)); return w.length ? `<dl class="words">${w.map(([, n, x]) => `<div><dt>${n}</dt><dd>${x}</dd></div>`).join('')}</dl>` : ''; };
 function exSheet(id) {
   const e = BY[id];
-  open(`<div class="stage"><img src="thumbs/${id}.webp" alt="${e.n}"><button class="ic" style="left:12px" data-a="fav" data-v="${id}" aria-label="Favorit" aria-pressed="${fav().has(id)}"><svg class="i" viewBox="0 0 24 24" ${fav().has(id) ? 'style="fill:#d2203f;stroke:#d2203f"' : ''}>${P.heart}</svg></button><button class="ic" style="right:12px" data-a="close" aria-label="Schließen">${I('x')}</button><button class="ic low" style="left:12px" data-a="spin" aria-label="Figur drehen">${I('turn')}</button><button class="ic low" style="right:12px" data-a="hold" aria-label="Bewegung anhalten">${I('pause')}</button></div>
+  open(`<div class="stage"><img src="thumbs/${id}.webp" alt="${e.n}"><button class="ic" style="left:12px" data-a="fav" data-v="${id}" aria-label="Favorit" aria-pressed="${fav().has(id)}"><svg class="i" viewBox="0 0 24 24" ${fav().has(id) ? 'style="fill:var(--red);stroke:var(--red)"' : ''}>${P.heart}</svg></button><button class="ic" style="right:12px" data-a="close" aria-label="Schließen">${I('x')}</button><button class="ic low" style="left:12px" data-a="spin" aria-label="Figur drehen">${I('turn')}</button><button class="ic low" style="right:12px" data-a="hold" aria-label="Bewegung anhalten">${I('pause')}</button></div>
   <div class="body"><div><h2>${e.n}</h2><p class="meta">${e.fr ? `<span>${e.fr}</span>` : ''}<span>${LEVELS[e.lv]}</span><span>${amount(item(id))}</span><span>${e.eq.length ? e.eq.map((q) => EQUIP[q]).join(', ') : 'Ohne Hilfsmittel'}</span></p></div>
   <ol class="steps">${e.d.map((d) => `<li>${d}</li>`).join('')}</ol><div class="tip"><b>Darauf achten</b>${e.tip}</div>
   <p><b>Dehnt und fordert:</b> ${e.m.map((m) => MUSCLES[m]).join(', ')}${e.z.length ? `<br><b>Hilft bei:</b> ${e.z.map((z) => GOALS[z]).join(', ')}` : ''}</p>
@@ -347,7 +350,7 @@ const A = {
   tpl: (v) => { const t = plan(v); open(`<div class="body"><div><h2>${t.n}</h2><p class="soft">${ptime(t)}</p></div><div>${t.items.map((it) => `<div class="plan" style="grid-template-columns:64px 1fr auto;padding:7px 0"><span class="pic" style="height:58px">${img(it.e)}</span><b>${BY[it.e].n}</b><span class="soft sm">${amount(it)}</span></div>`).join('')}</div><div class="acts" style="position:sticky;bottom:0;background:var(--bg);padding-block:8px"><button class="btn o" data-a="copy" data-v="${v}">Übernehmen</button><button class="btn" data-a="start" data-v="${v}">${I('play')}Starten</button></div></div>`, 'tpl'); },
   copy: (v) => { const t = plan(v), id = newPlan(freeName(t.n), structuredClone(t.items), t.rest); close(); go({ page: 'edit', id }); toast('Plan übernommen, du kannst ihn frei ändern'); },
   start: (v) => start(structuredClone(plan(v))), one: (v) => start({ n: BY[v].n, rest: 8, items: [item(v)] }),
-  close: () => soft(), ex: exSheet, fav: (v) => { const f = fav(); if (f.has(v)) f.delete(v); else f.add(v); setPrefs({ fav: [...f] }); const on = f.has(v), b = $('[data-a=fav]', dlg); b.setAttribute('aria-pressed', on); $('svg', b).style.cssText = on ? 'fill:#d2203f;stroke:#d2203f' : ''; },
+  close: () => soft(), ex: exSheet, fav: (v) => { const f = fav(); if (f.has(v)) f.delete(v); else f.add(v); setPrefs({ fav: [...f] }); const on = f.has(v), b = $('[data-a=fav]', dlg); b.setAttribute('aria-pressed', on); $('svg', b).style.cssText = on ? 'fill:var(--red);stroke:var(--red)' : ''; },
   addto: addTo, addp: (v, x) => { let id = v; if (!id) id = newPlan(freeName('Mein Plan')); const p = structuredClone(get(id)); p.items.push(item(x)); put(id, p); close(); toast(`Zu „${p.n}“ hinzugefügt`); },
   pick: () => { F = F0(); go({ page: 'pick' }); },
   padd: (v, x, b) => { const p = structuredClone(get(V.id)); p.items.push(item(v)); put(V.id, p); if (dlg.open) { close(); toast(`${BY[v].n} hinzugefügt`); return; } b.classList.add('on'); b.textContent = p.items.filter((i) => i.e === v).length; $('.bar .btn').textContent = `Fertig, ${p.items.length} im Plan`; toast(`${BY[v].n} hinzugefügt`, () => { const q = structuredClone(get(V.id)), i = q.items.map((y) => y.e).lastIndexOf(v); if (i >= 0) q.items.splice(i, 1); put(V.id, q); render(true); }); },
@@ -367,12 +370,14 @@ const A = {
   gen: async () => {
     const o = { ...autoOpts(), fav: fav() }; if (auto) { auto = generate(o); render(); slide('mix'); return; }
     let a; flow.hidden = false; lock2(true);
-    const ok = await loader(flow, { title: 'Dein Plan wird erstellt', ms: 2400, poses: poses(o.goals), steps: [{ t: `Übungen für ${o.min} Minuten auswählen`, run: () => { a = generate(o); } }, { t: 'Reihenfolge und Pausen abstimmen', run: () => preload(a ? a.items.map((i) => i.e) : []) }, { t: 'Aufwärmen und Ausklang einplanen' }] });
+    const ok = await loader(flow, { title: 'Dein Plan wird erstellt', ms: 2400, steps: [{ t: `Übungen für ${o.min} Minuten auswählen`, run: () => { a = generate(o); } }, { t: 'Reihenfolge und Pausen abstimmen', run: () => preload(a ? a.items.map((i) => i.e) : []) }, { t: 'Aufwärmen und Ausklang einplanen' }] });
     flow.hidden = true; flow.innerHTML = ''; lock2(false); if (ok) { auto = a; render(); slide('push'); }
   },
   fsel: (v) => { const [k, x] = v.split(':'); if (Array.isArray(ob[k])) ob[k] = ob[k].includes(x) ? ob[k].filter((y) => y !== x) : [...ob[k], x]; else ob[k] = +x; drawFlow(''); },
-  fnext: () => { if (ob.step === STEPS.length - 1) return finishFlow(); ob.step++; drawFlow('in'); }, fback: () => { ob.step--; drawFlow('out'); },
+  fnext: () => { if (ob.step === 0 && prefs().jingle !== false) accord(); if (ob.step === STEPS.length - 1) return finishFlow(); ob.step++; drawFlow('in'); }, fback: () => { ob.step--; drawFlow('out'); },
   flater: () => { setPrefs({ onb: 1 }); closeFlow(); render(); }, fhome: () => { closeFlow(); render(); }, fstart: (v) => { closeFlow(); A.start(v); }, again: () => { ob = null; openFlow(1); },
+  start0: () => open(`<div class="body"><h2>Startanimation</h2><p class="soft">Manche iPhones spielen den Ton erst, wenn du beim Öffnen kurz auf den Bildschirm tippst. Im Stummmodus bleibt er aus.</p><div class="sw"><button role="switch" data-a="jingle" aria-checked="${prefs().jingle !== false}"><span>Ton beim Öffnen</span><i aria-hidden="true"></i></button></div><button class="btn full" data-a="replay">${I('play')}Abspielen</button></div>`, 'start0'), jingle: () => { setPrefs({ jingle: prefs().jingle === false }); A.start0(); }, replay: () => { soft(); replay(prefs().jingle !== false); },
+  farbe: () => open(`<div class="body"><h2>Farbwelt</h2>${farben()}</div>`, 'farbe'), setfarbe: (v) => { setPrefs({ farbe: v }); paint(v); soft(); toast(`Farbwelt: ${THEMES[v][0]}`); },
   wgoal: () => open(`<div class="body"><h2>Wochenziel</h2><div class="picks">${[2, 3, 4, 5, 7].map((n) => pickRow('w', n, prefs().week === n, n === 7 ? 'Jeden Tag' : `${n} Einheiten`).replace('fsel', 'wset')).join('')}</div></div>`, 'week'), wset: (v) => { setPrefs({ week: +v.split(':')[1] }); soft(); },
   asave: () => { const id = newPlan(autoName(), auto.items, auto.rest); auto = null; go({ page: 'edit', id }); toast('Plan gespeichert'); }, astart: () => start({ n: autoName(), ...structuredClone(auto) }),
   dlog: (v) => { const p = del(v); render(true); toast('Eintrag gelöscht', () => { put(p.id, p); render(true); }); },
@@ -398,12 +403,15 @@ document.addEventListener('change', (e) => { if (e.target.id === 'arange') setPr
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ V, F, auto, ob }));
 const boot = async (d) => {
+  const t0 = performance.now(), klang = prefs().jingle !== false;
+  paint(farbe()); if (d?.V) document.getElementById('splash')?.remove(); else sound(klang);
   if (d?.V) { V = d.V; F = { ...F0(), ...d.F }; auto = d.auto || null; }
   render();
-  connect(() => { if (ob?.step === 0 && !moved && prefs().onb) closeFlow(); if (flow.hidden && player.hidden && !dlg.open && !drag && !/^(pname|q|arange)$/.test(document.activeElement?.id)) render(true); });
+  connect(() => { paint(farbe()); if (ob?.step === 0 && !moved && prefs().onb) closeFlow(); if (flow.hidden && player.hidden && !dlg.open && !drag && !/^(pname|q|arange)$/.test(document.activeElement?.id)) render(true); });
   if (window.claude && !prefs().onb) for (let i = 0; i < 25 && !status.cloud; i++) await new Promise((r) => setTimeout(r, 100)); // erst schauen, ob im Konto schon etwas liegt
   if (d?.ob) { ob = d.ob; openFlow(); } else if (!prefs().onb) openFlow();
-  await splashOff(d?.V ? 0 : prefs().onb ? 900 : 1700);
+  await off(LEN - (performance.now() - t0));
+  new Image().src = 'thumbs/_tanz.webp';
   setTimeout(() => stage.load().catch(() => {}), 1200);
 };
 document.addEventListener('touchstart', () => {}, { passive: true }); // aktiviert :active auf iOS

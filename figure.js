@@ -89,7 +89,7 @@ export class Dancer {
         vec3 w = fwidth(vMask) + .004, k = smoothstep(-w, w, vMask);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72,.23,.25), k.z);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.028,.009,.005), k.y);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.19,.008,.035), k.x);`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.065,.014,.15), k.x);`);
     };
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.mesh.bind(new T.Skeleton(this.list, inv), new T.Matrix4());
@@ -252,16 +252,16 @@ function buildProp([k, o = {}]) {
     g.add(rod(A.clone().setY(h), B.clone().setY(h), .022, mat(WOOD)));
     for (const e of [A, B]) { const i = e.clone().lerp(c, .12); g.add(rod(i.clone().setY(0), i.clone().setY(h), .014, mat(STEEL, .35, .5))); const s = o.along === 'z' ? new T.Vector3(1, 0, 0) : Z; g.add(rod(i.clone().addScaledVector(s, -.2).setY(.014), i.clone().addScaledVector(s, .2).setY(.014), .014, mat(STEEL, .35, .5))); }
   } else if (k === 'box') {
-    const m = new T.Mesh(new T.BoxGeometry(...o.s), mat(o.c || '#a33a52', .8)); m.position.set(...o.at); m.castShadow = m.receiveShadow = true; g.add(m);
+    const m = new T.Mesh(new T.BoxGeometry(...o.s), mat(o.c || '#6d4aa8', .8)); m.position.set(...o.at); m.castShadow = m.receiveShadow = true; g.add(m);
   } else if (k === 'wall') {
-    const m = new T.Mesh(new T.BoxGeometry(...(o.s || [1.7, 1.9, .04])), mat('#ead2cd', .95)); m.material.emissive.set('#5a3f3f'); m.position.set(...o.at); m.receiveShadow = true; g.add(m);
+    const m = new T.Mesh(new T.BoxGeometry(...(o.s || [1.7, 1.9, .04])), mat('#ddd3ee', .95)); m.material.emissive.set('#47405a'); m.position.set(...o.at); m.receiveShadow = true; g.add(m);
   } else if (k === 'chair') {
     const m = mat(WOOD), [x, z] = o.at, h = .45, w = .21; const s = new T.Mesh(new T.BoxGeometry(.44, .035, .42), m); s.position.set(x, h - .018, z); s.castShadow = s.receiveShadow = true; g.add(s);
     for (const a of [-1, 1]) for (const b of [-1, 1]) g.add(rod(V([x + a * w * .92, 0, z + b * w * .9]), V([x + a * w * .92, h, z + b * w * .9]), .016, m));
   } else if (k === 'mat') {
-    const m = new T.Mesh(new T.BoxGeometry(...(o.s || [.7, .012, 1.9])), mat('#f3d3cd', .95)); m.position.set(o.x || 0, -.006, o.z || 0); m.receiveShadow = true; g.add(m);
+    const m = new T.Mesh(new T.BoxGeometry(...(o.s || [.7, .012, 1.9])), mat('#ded2f2', .95)); m.position.set(o.x || 0, -.006, o.z || 0); m.receiveShadow = true; g.add(m);
   } else if (k === 'towel') { const m = new T.Mesh(new T.BoxGeometry(...o.s), mat('#fff3ee', 1)); m.position.set(...o.at); m.receiveShadow = true; g.add(m);
-  } else if (k === 'ball') { const m = new T.Mesh(new T.SphereGeometry(o.r, 32, 24), mat('#a33a52', .7)); m.position.set(...o.at); m.castShadow = true; g.add(m); }
+  } else if (k === 'ball') { const m = new T.Mesh(new T.SphereGeometry(o.r, 32, 24), mat('#6d4aa8', .7)); m.position.set(...o.at); m.castShadow = true; g.add(m); }
   return g;
 }
 export class Stage {
@@ -271,12 +271,12 @@ export class Stage {
     this.r.toneMapping = T.NoToneMapping;
     this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(24, 1, .1, 30);
     this.d = new Dancer(body); this.scene.add(this.d.group);
-    this.scene.add(new T.HemisphereLight('#fff3ee', '#d9a0a4', 1.9));
+    this.scene.add(new T.HemisphereLight('#fff3ee', '#c3a6cc', 1.9));
     const k = this.key = new T.DirectionalLight('#fff4ea', 2.5); k.castShadow = true; k.shadow.mapSize.set(1024, 1024);
     Object.assign(k.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: .5, far: 8 }); k.shadow.bias = -.0006; k.shadow.normalBias = .012; k.shadow.radius = 5;
     const rim = this.rim = new T.DirectionalLight('#ffc9d2', 1.1);
     this.scene.add(k, k.target, rim, rim.target);
-    const fl = new T.Mesh(new T.PlaneGeometry(8, 8), new T.ShadowMaterial({ color: '#4a1020', opacity: .3 })); fl.rotation.x = -Math.PI / 2; fl.position.y = -.001; fl.receiveShadow = true; this.scene.add(fl);
+    const fl = new T.Mesh(new T.PlaneGeometry(8, 8), new T.ShadowMaterial({ color: '#2a1650', opacity: .3 })); fl.rotation.x = -Math.PI / 2; fl.position.y = -.001; fl.receiveShadow = true; this.scene.add(fl);
     this.props = new T.Group(); this.scene.add(this.props); this.band = null;
     this.yaw = 0; this.pitch = 0; this.canvas = canvas;
   }
@@ -311,7 +311,7 @@ export class Stage {
     if (this.ex.band) {
       const pts = this.ex.band.map((n) => (Array.isArray(n) ? this.d.anchor(n[0]).add(V(n[1])) : this.d.anchor(n)));
       const cv = new T.CatmullRomCurve3(pts, false, 'catmullrom', .15);
-      this.band = new T.Mesh(new T.TubeGeometry(cv, 40, .011, 8), this.bm || (this.bm = mat('#a3203f', .6))); this.band.castShadow = true; this.scene.add(this.band);
+      this.band = new T.Mesh(new T.TubeGeometry(cv, 40, .011, 8), this.bm || (this.bm = mat('#ff7a2f', .6))); this.band.castShadow = true; this.scene.add(this.band);
     }
     this.r.render(this.scene, this.cam);
   }

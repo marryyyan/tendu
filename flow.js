@@ -1,15 +1,15 @@
-// Ladeanimation: Ring mit wechselnden Posen, Fortschritt und Schritten. Die Schritte dürfen echte Arbeit mitbringen (run).
+// Ladeanimation: Ring, in dem die Tänzerin eine Bewegungsfolge zeigt, Fortschritt und Schritten. Die Schritte dürfen echte Arbeit mitbringen (run).
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>';
-export function loader(box, { title, steps, poses, ms }) {
+export function loader(box, { title, steps, ms }) {
   const R = 118, C = 2 * Math.PI * R;
-  box.innerHTML = `<div class="load"><div class="ring"><svg viewBox="0 0 250 250" aria-hidden="true"><circle cx="125" cy="125" r="${R}"/><circle class="v" cx="125" cy="125" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>${poses.map((p, i) => `<img src="thumbs/${p}.webp" alt="" class="${i ? '' : 'on'}">`).join('')}</div>
+  box.innerHTML = `<div class="load"><div class="ring"><svg viewBox="0 0 250 250" aria-hidden="true"><circle cx="125" cy="125" r="${R}"/><circle class="v" cx="125" cy="125" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><div class="tanz"></div></div>
   <div class="pc" role="progressbar" aria-label="${title}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0 %</div><h1 tabindex="-1">${title}</h1><ul>${steps.map((s) => `<li>${TICK}<span>${s.t}</span></li>`).join('')}</ul></div>`;
-  const q = (s) => box.querySelector(s), v = q('.v'), pc = q('.pc'), li = [...box.querySelectorAll('li')], im = [...box.querySelectorAll('.ring img')];
+  const q = (s) => box.querySelector(s), v = q('.v'), tz = q('.tanz'), t0 = performance.now(), pc = q('.pc'), li = [...box.querySelectorAll('li')];
   q('h1').focus({ preventScroll: true });
   const ready = steps.map((s) => !s.run); steps.forEach((s, i) => { if (s.run) Promise.race([Promise.resolve().then(s.run), new Promise((r) => setTimeout(r, 8000))]).catch(() => {}).finally(() => { ready[i] = true; }); });
   return new Promise((done) => {
-    let x = 0, last = performance.now(), pose = 0, shown = -1; const n = steps.length, len = calm.matches ? ms / 2 : ms;
+    let x = 0, last = performance.now(), shown = -1; const n = steps.length, len = calm.matches ? ms / 2 : ms;
     const tick = () => {
       if (!v.isConnected) return done(false);
       const now = performance.now(), dt = Math.min(100, now - last); last = now;
@@ -18,16 +18,11 @@ export function loader(box, { title, steps, poses, ms }) {
       const p = Math.round(x * 100), a = Math.min(n, Math.floor(x * n + 1e-6));
       v.style.strokeDashoffset = C * (1 - x); if (pc.textContent !== `${p} %`) { pc.textContent = `${p} %`; pc.setAttribute('aria-valuenow', p); }
       if (a !== shown) { shown = a; li.forEach((l, i) => { l.className = i < a ? 'ok' : i === a ? 'now' : ''; }); }
-      if (!calm.matches) { const m = Math.floor(x * im.length * .999); if (m !== pose) { im[pose].className = ''; im[m].className = 'on'; pose = m; } }
+      if (!calm.matches) { const f = Math.floor((now - t0) / 48) % 98; tz.style.backgroundPosition = `${(f % 14) / 13 * 100}% ${Math.floor(f / 14) / 6 * 100}%`; } // 7 Reihen mit je 14 Bildern
       if (x >= 1) setTimeout(() => done(true), 380); else setTimeout(tick, 16);
     };
     tick();
   });
-}
-// Startbild ausblenden
-export function splashOff(min) {
-  const s = document.getElementById('splash'); if (!s) return Promise.resolve();
-  return new Promise((r) => setTimeout(() => { s.classList.add('off'); setTimeout(() => { s.remove(); }, calm.matches ? 0 : 420); r(); }, Math.max(0, min - performance.now())));
 }
 // iOS-Gesten: Blatt nach unten wischen, vom linken Rand zurück
 export function gestures({ dlg, closed, main, canBack, back }) {
