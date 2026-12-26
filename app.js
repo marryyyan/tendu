@@ -10,7 +10,8 @@ const $ = (q, r = document) => r.querySelector(q);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const P = { ok: '<path d="M5 12.5l4.500 4.500L19 7.500"/>', wand: '<path d="M5 19L15 9M17 3v4M15 5h4M19.500 11v3M18 12.500h3M8 4v3M6.500 5.500h3"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>', play: '<path d="M7 4.5v15l12-7.5z"/>', pause: '<path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M6 5l9 7-9 7zM18.5 5v14"/>', prev: '<path d="M18 5l-9 7 9 7zM5.5 5v14"/>', find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', filt: '<path d="M4 7h16M7 12h10M10 17h4"/>', grip: '<path d="M8 7h8M8 12h8M8 17h8"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>', bin: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>', turn: '<path d="M4.5 12a7.5 7.5 0 0 1 13-5.1L20 9.5M20 4.5v5h-5M19.5 12a7.5 7.5 0 0 1-13 5.1L4 14.500M4 19.5v-5h5"/>', snd: '<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>', mute: '<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 10l4.500 4.500M20.500 10L16 14.500"/>', list: '<path d="M5 6h14M5 12h14M5 18h9"/>', stat: '<path d="M5 20v-7M12 20V5M19 20v-10"/>', bow: '<path d="M4 20h16M6 20c0-6 3-7 6-8s5-3 6-8M9.500 7a2 2 0 1 0 .01 0"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>' };
 const I = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
-const img = (id) => `<img src="thumbs/${id}.webp" alt="" loading="lazy">`;
+const pic = (id) => `thumbs/${farbe()}/${id}.webp`; // Bilder liegen je Farbwelt bereit
+const img = (id) => `<img src="${pic(id)}" alt="" loading="lazy">`;
 const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const mins = (s) => `${Math.max(1, Math.round(s / 60))} Min.`;
 const amount = (it) => (BY[it.e].ty === 't' ? `${it.v} s` : `${it.v} ×`) + (BY[it.e].s ? ' je Seite' : '');
@@ -64,7 +65,7 @@ function home() {
   const own = list('plan').sort((a, b) => b.u - a.u), lv = level(), fit = TEMPLATES.filter((t) => lv === null || t.lv <= lv).sort((a, b) => (lv === null ? 0 : b.lv - a.lv)), more = TEMPLATES.filter((t) => !fit.includes(t));
   const mine = own.find((p) => p.items.length), top = mine || fit[0], w = week();
   return `<header class="large"><p class="soft">${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>Heute</h1></header>
-  <div class="hero"><img src="thumbs/_hero.webp" alt=""><button class="t" data-a="${mine ? 'edit' : 'tpl'}" data-v="${esc(top.id)}"><h2>${esc(top.n)}</h2><span>${mins(planTime(top))}, ${top.items.length} Übungen</span></button><button class="btn" data-a="start" data-v="${esc(top.id)}">${I('play')}Training starten</button></div>
+  <div class="hero"><img src="${pic('_hero')}" alt=""><button class="t" data-a="${mine ? 'edit' : 'tpl'}" data-v="${esc(top.id)}"><h2>${esc(top.n)}</h2><span>${mins(planTime(top))}, ${top.items.length} Übungen</span></button><button class="btn" data-a="start" data-v="${esc(top.id)}">${I('play')}Training starten</button></div>
   <section class="sec"><div class="wk"><b>${goalText(w.n)}</b><span class="soft sm">diese Woche</span><ol aria-hidden="true">${w.d.map(([x, m]) => `<li class="${m ? 'on' : ''}${+x === +w.now ? ' now' : ''}"><i></i>${x.toLocaleDateString('de-DE', { weekday: 'short' }).slice(0, 2)}</li>`).join('')}</ol></div></section>
   ${lv === null ? `<section class="sec"><header><h2>Wo stehst du gerade?</h2></header>${levelOpts()}</section>` : ''}
   ${install()}
@@ -82,9 +83,9 @@ const flow = $('#flow'), GPIC = { spagat: ['laengsspagat', 'Ein Bein vorn, eins 
 let ob = null;
 const pickRow = (k, v, on, t, s) => `<button data-a="fsel" data-v="${k}:${v}" aria-pressed="${on}"><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span><i aria-hidden="true">${I('ok')}</i></button>`;
 const STEPS = [
-  () => `<div class="intro"><img src="thumbs/_hero.webp" alt="Tänzerin im stehenden Bogen"><h1>Beweglich werden, Schritt für Schritt</h1><p class="soft">Fünf kurze Fragen, dann stellen wir deinen ersten Plan zusammen.</p></div>`,
+  () => `<div class="intro"><img src="${pic('_hero')}" alt="Tänzerin im stehenden Bogen"><h1>Beweglich werden, Schritt für Schritt</h1><p class="soft">Fünf kurze Fragen, dann stellen wir deinen ersten Plan zusammen.</p></div>`,
   () => `<h1>Wie viel Erfahrung hast du mit Ballett?</h1><div class="picks">${Object.entries(LEVELS).map(([k, n]) => pickRow('level', k, ob.level === +k, n, LEVEL_INFO[k])).join('')}</div>`,
-  () => `<h1>Was möchtest du erreichen?</h1><p class="soft">Wähle so viel du magst. Ohne Auswahl trainierst du den ganzen Körper.</p><div class="gpick">${Object.entries(GOALS).map(([k, n]) => `<button data-a="fsel" data-v="goals:${k}" aria-pressed="${ob.goals.includes(k)}"><img src="thumbs/${GPIC[k][0]}.webp" alt=""><b>${n}</b><small>${GPIC[k][1]}</small><i aria-hidden="true">${I('ok')}</i></button>`).join('')}</div>`,
+  () => `<h1>Was möchtest du erreichen?</h1><p class="soft">Wähle so viel du magst. Ohne Auswahl trainierst du den ganzen Körper.</p><div class="gpick">${Object.entries(GOALS).map(([k, n]) => `<button data-a="fsel" data-v="goals:${k}" aria-pressed="${ob.goals.includes(k)}"><img src="${pic(GPIC[k][0])}" alt=""><b>${n}</b><small>${GPIC[k][1]}</small><i aria-hidden="true">${I('ok')}</i></button>`).join('')}</div>`,
   () => `<h1>Wie lange möchtest du pro Einheit üben?</h1><div class="picks">${[[5, 'Kurz zwischendurch'], [10, 'Guter Einstieg'], [15, 'Mit Zeit für jede Seite'], [20, 'Ausgewogen'], [30, 'Ausführlich'], [45, 'Volles Programm']].map(([m, s]) => pickRow('min', m, ob.min === m, `${m} Minuten`, s)).join('')}</div>`,
   () => `<h1>Wie oft pro Woche?</h1><p class="soft">Lieber regelmäßig und kurz als selten und lang. Das Ziel kannst du jederzeit ändern.</p><div class="picks">${[2, 3, 4, 5, 7].map((n) => pickRow('week', n, ob.week === n, n === 7 ? 'Jeden Tag' : `${n} Mal`)).join('')}</div>`,
   () => `<h1>Was hast du zu Hause?</h1><p class="soft">Eine Matte oder ein Teppich reicht. Alles andere ist ein Extra.</p><div class="sw">${Object.entries(EQUIP).map(([k, n]) => `<button role="switch" data-a="fsel" data-v="eq:${k}" aria-checked="${ob.eq.includes(k)}"><span>${n}</span><i aria-hidden="true"></i></button>`).join('')}</div>`,
@@ -98,7 +99,7 @@ function drawFlow(dir) {
   <div class="fb ${dir}">${STEPS[s]()}</div><div class="fa"><button class="btn full" data-a="fnext" ${need ? 'disabled' : ''}>${s === 0 ? "Los geht’s" : s === n ? 'Plan erstellen' : 'Weiter'}</button></div>`;
   if (dir || !moved) { const h = $('h1', flow); h.tabIndex = -1; h.focus({ preventScroll: true }); } else { $('.fb', flow).scrollTop = y; if (last) [...flow.querySelectorAll('[data-a]')].find((b) => b.dataset.a === last.a && (b.dataset.v || '') === last.v)?.focus({ preventScroll: true }); }
 }
-const preload = (ids) => Promise.all(ids.map((id) => { const i = new Image(); i.src = `thumbs/${id}.webp`; return i.decode().catch(() => {}); }));
+const preload = (ids) => Promise.all(ids.map((id) => { const i = new Image(); i.src = pic(id); return i.decode().catch(() => {}); }));
 async function finishFlow() {
   const o = ob; setPrefs({ level: o.level, week: o.week, onb: 1, auto: { ...prefs().auto, min: o.min, goals: o.goals, eq: o.eq, lv: o.level } }); F = F0();
   const opt = { ...autoOpts(), fav: fav() }, n = EX.filter((e) => e.lv <= o.level && e.eq.every((q) => o.eq.includes(q))).length; let plan;
@@ -149,7 +150,7 @@ dlg.addEventListener('click', (e) => { if (e.target === dlg) soft(); });
 const words = (e) => { const t = [e.n, e.fr, ...e.d, e.tip].join(' '), w = WORDS.filter(([r]) => r.test(t)); return w.length ? `<dl class="words">${w.map(([, n, x]) => `<div><dt>${n}</dt><dd>${x}</dd></div>`).join('')}</dl>` : ''; };
 function exSheet(id) {
   const e = BY[id];
-  open(`<div class="stage"><img src="thumbs/${id}.webp" alt="${e.n}"><button class="ic" style="left:12px" data-a="fav" data-v="${id}" aria-label="Favorit" aria-pressed="${fav().has(id)}"><svg class="i" viewBox="0 0 24 24" ${fav().has(id) ? 'style="fill:var(--red);stroke:var(--red)"' : ''}>${P.heart}</svg></button><button class="ic" style="right:12px" data-a="close" aria-label="Schließen">${I('x')}</button><button class="ic low" style="left:12px" data-a="spin" aria-label="Figur drehen">${I('turn')}</button><button class="ic low" style="right:12px" data-a="hold" aria-label="Bewegung anhalten">${I('pause')}</button></div>
+  open(`<div class="stage"><img src="${pic(id)}" alt="${e.n}"><button class="ic" style="left:12px" data-a="fav" data-v="${id}" aria-label="Favorit" aria-pressed="${fav().has(id)}"><svg class="i" viewBox="0 0 24 24" ${fav().has(id) ? 'style="fill:var(--red);stroke:var(--red)"' : ''}>${P.heart}</svg></button><button class="ic" style="right:12px" data-a="close" aria-label="Schließen">${I('x')}</button><button class="ic low" style="left:12px" data-a="spin" aria-label="Figur drehen">${I('turn')}</button><button class="ic low" style="right:12px" data-a="hold" aria-label="Bewegung anhalten">${I('pause')}</button></div>
   <div class="body"><div><h2>${e.n}</h2><p class="meta">${e.fr ? `<span>${e.fr}</span>` : ''}<span>${LEVELS[e.lv]}</span><span>${amount(item(id))}</span><span>${e.eq.length ? e.eq.map((q) => EQUIP[q]).join(', ') : 'Ohne Hilfsmittel'}</span></p></div>
   <ol class="steps">${e.d.map((d) => `<li>${d}</li>`).join('')}</ol><div class="tip"><b>Darauf achten</b>${e.tip}</div>
   <p><b>Dehnt und fordert:</b> ${e.m.map((m) => MUSCLES[m]).join(', ')}${e.z.length ? `<br><b>Hilft bei:</b> ${e.z.map((z) => GOALS[z]).join(', ')}` : ''}</p>
@@ -318,7 +319,7 @@ function draw() {
   player.classList.toggle('rest', rest);
   if (first) {
     stage.stop(); R.shown = `${R.k}${s.it.e}${s.side}`;
-    player.innerHTML = `<div class="stage ${s.side === 2 ? 'mir' : ''}"><img src="thumbs/${e.id}.webp" alt="${e.n}">${top}<button class="ic" style="right:12px" data-a="quit" aria-label="Training beenden">${I('x')}</button><button class="ic" style="left:12px" data-a="spin" aria-label="Figur drehen">${I('turn')}</button></div><div class="pan"></div>`;
+    player.innerHTML = `<div class="stage ${s.side === 2 ? 'mir' : ''}"><img src="${pic(e.id)}" alt="${e.n}">${top}<button class="ic" style="right:12px" data-a="quit" aria-label="Training beenden">${I('x')}</button><button class="ic" style="left:12px" data-a="spin" aria-label="Figur drehen">${I('turn')}</button></div><div class="pan"></div>`;
   } else $('.prog', player).outerHTML = top;
   $('.pan', player).innerHTML = pan;
   (fk && fk !== 'quit' && fk !== 'spin' && $(`[data-a="${fk}"]`, player) || (fk === 'quit' || fk === 'spin' ? $(`[data-a="${fk}"]`, player) : $('.main', player)))?.focus({ preventScroll: true });
@@ -332,7 +333,7 @@ function log() { if (R.active > 30 && R.done.size) put(uid('log-'), { k: 'log', 
 function finish() {
   R.fin = true; clearInterval(R.iv); stage.stop(); wake(false); log(); [523, 659, 784].forEach((f, i) => tone(f, .9, .16, i * .16)); say('Geschafft. Schön gemacht.');
   const own = !R.p.id || !get(R.p.id);
-  player.className = ''; player.innerHTML = `<div class="fin"><img src="thumbs/cambreseit.webp" alt=""><h1 tabindex="-1">Schön getanzt!</h1><p>${esc(R.p.n)}: ${mins(R.active)}, ${R.done.size} ${R.done.size === 1 ? 'Übung' : 'Übungen'}.</p><button class="btn" data-a="bye">Fertig</button>${own && R.p.items.length > 1 ? '<button class="lnk" data-a="keep">Als eigenen Plan speichern</button>' : ''}</div>`; $('h1', player).focus();
+  player.className = ''; player.innerHTML = `<div class="fin"><img src="${pic('cambreseit')}" alt=""><h1 tabindex="-1">Schön getanzt!</h1><p>${esc(R.p.n)}: ${mins(R.active)}, ${R.done.size} ${R.done.size === 1 ? 'Übung' : 'Übungen'}.</p><button class="btn" data-a="bye">Fertig</button>${own && R.p.items.length > 1 ? '<button class="lnk" data-a="keep">Als eigenen Plan speichern</button>' : ''}</div>`; $('h1', player).focus();
 }
 function bye() { clearInterval(R?.iv); R = null; stage.stop(); wake(false); try { window.speechSynthesis?.cancel(); } catch { /* egal */ } player.hidden = true; player.innerHTML = ''; document.body.style.overflow = ''; main.inert = $('#nav').inert = false; render(true); }
 
@@ -378,7 +379,7 @@ const A = {
   fnext: () => { if (ob.step === 0 && prefs().jingle !== false) accord(); if (ob.step === STEPS.length - 1) return finishFlow(); ob.step++; drawFlow('in'); }, fback: () => { ob.step--; drawFlow('out'); },
   flater: () => { setPrefs({ onb: 1 }); closeFlow(); render(); }, fhome: () => { closeFlow(); render(); }, fstart: (v) => { closeFlow(); A.start(v); }, again: () => { ob = null; openFlow(1); },
   start0: () => open(`<div class="body"><h2>Startanimation</h2><p class="soft">Manche iPhones spielen den Ton erst, wenn du beim Öffnen kurz auf den Bildschirm tippst. Im Stummmodus bleibt er aus.</p><div class="sw"><button role="switch" data-a="jingle" aria-checked="${prefs().jingle !== false}"><span>Ton beim Öffnen</span><i aria-hidden="true"></i></button></div><button class="btn full" data-a="replay">${I('play')}Abspielen</button></div>`, 'start0'), jingle: () => { setPrefs({ jingle: prefs().jingle === false }); A.start0(); }, replay: () => { soft(); replay(prefs().jingle !== false); },
-  farbe: () => open(`<div class="body"><h2>Farbwelt</h2>${farben()}</div>`, 'farbe'), setfarbe: (v) => { setPrefs({ farbe: v }); paint(v); soft(); toast(`Farbwelt: ${THEMES[v][0]}`); },
+  farbe: () => open(`<div class="body"><h2>Farbwelt</h2>${farben()}</div>`, 'farbe'), setfarbe: (v) => { setPrefs({ farbe: v }); paint(v); render(true); soft(); toast(`Farbwelt: ${THEMES[v][0]}`); },
   wgoal: () => open(`<div class="body"><h2>Wochenziel</h2><div class="picks">${[2, 3, 4, 5, 7].map((n) => pickRow('w', n, prefs().week === n, n === 7 ? 'Jeden Tag' : `${n} Einheiten`).replace('fsel', 'wset')).join('')}</div></div>`, 'week'), wset: (v) => { setPrefs({ week: +v.split(':')[1] }); soft(); },
   asave: () => { const id = newPlan(autoName(), auto.items, auto.rest); auto = null; go({ page: 'edit', id }); toast('Plan gespeichert'); }, astart: () => start({ n: autoName(), ...structuredClone(auto) }),
   dlog: (v) => { const p = del(v); render(true); toast('Eintrag gelöscht', () => { put(p.id, p); render(true); }); },
@@ -412,7 +413,7 @@ const boot = async (d) => {
   if (window.claude && !prefs().onb) for (let i = 0; i < 25 && !status.cloud; i++) await new Promise((r) => setTimeout(r, 100)); // erst schauen, ob im Konto schon etwas liegt
   if (d?.ob) { ob = d.ob; openFlow(); } else if (!prefs().onb) openFlow();
   await off(LEN - (performance.now() - t0));
-  new Image().src = 'thumbs/_tanz.webp';
+  new Image().src = pic('_tanz');
   setTimeout(() => stage.load().catch(() => {}), 1200);
 };
 document.addEventListener('touchstart', () => {}, { passive: true }); // aktiviert :active auf iOS
