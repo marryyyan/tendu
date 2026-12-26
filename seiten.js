@@ -6,6 +6,7 @@ import { I, T } from './icons.js';
 import { THEMES } from './logo.js';
 import { PROGRAMS, tag, total, stand } from './programm.js';
 import { LEX, GR, STUNDE, fragen } from './lexikon.js';
+import { abgleich } from './abgleich.js';
 import { musik } from './musik.js';
 import * as F from './fotos.js';
 
@@ -142,12 +143,12 @@ export function seiten(H) {
     qw2: () => { q.i++; q.w = null; if (q.i >= q.f.length) { put(uid('quiz-'), { k: 'quiz', t: Date.now(), ok: q.ok, von: q.f.length }); q.neu = H.pruef(); } render(); },
   };
   document.addEventListener('input', (e) => {
-    const t = e.target; if (t.id === 'lq') { lq = t.value; $('#lex').innerHTML = lexListe(); }
+    const t = e.target; if (t.id === 'lq') { lq = t.value; abgleich($('#lex'), lexListe()); }
     if (t.id === 'mval') { $('#mnum').textContent = t.value; t.style.setProperty('--p', `${t.value / t.max * 100}%`); t.setAttribute('aria-valuetext', `${t.value} Zentimeter`); }
     if (t.id === 'mvol') { t.style.setProperty('--p', `${(t.value - 10) / .9}%`); setPrefs({ mvol: +t.value }); musik.volume(t.value / 100); }
   });
   document.addEventListener('change', async (e) => { if (e.target.id !== 'finput' || !e.target.files[0]) return; try { const f = await F.neu(e.target.files[0], fm); fb = f.id; toast('Foto gespeichert'); } catch { toast('Das Foto ließ sich nicht speichern. Versuch ein anderes.'); } ladFotos(); });
-  document.addEventListener('pointerdown', (e) => { const s = e.target.closest?.('.kurve'); if (!s) return; const zieh = (ev) => { const b = s.isConnected ? s : $('.kurve'); if (!b) return; const r = b.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 340, c = [...b.querySelectorAll('circle')].map((k) => Math.abs(k.getAttribute('cx') - x)), i = c.indexOf(Math.min(...c)); if (i !== punkt) { punkt = i; const y = scrollY; render(true); scrollTo(0, y); } }; zieh(e); const ab = () => { removeEventListener('pointermove', zieh); }; addEventListener('pointermove', zieh); addEventListener('pointerup', ab, { once: true }); addEventListener('pointercancel', ab, { once: true }); });
+  document.addEventListener('pointerdown', (e) => { const s = e.target.closest?.('.kurve'); if (!s) return; const zieh = (ev) => { const b = s.isConnected ? s : $('.kurve'); if (!b) return; const r = b.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 340, c = [...b.querySelectorAll('circle')].map((k) => Math.abs(k.getAttribute('cx') - x)), i = c.indexOf(Math.min(...c)); if (i !== punkt) { punkt = i; render(true); } }; zieh(e); const ab = () => { removeEventListener('pointermove', zieh); }; addEventListener('pointermove', zieh); addEventListener('pointerup', ab, { once: true }); addEventListener('pointercancel', ab, { once: true }); });
   return {
     pages: { settings, prog: progPage, stunde, quiz, fotos: fotoPage }, wissen, fort, hero, banner, messBanner, A, vol: () => vol() / 100, mus,
     ladFotos, // Tag im Programm abhaken, wenn mindestens die Hälfte der Übungen gemacht ist

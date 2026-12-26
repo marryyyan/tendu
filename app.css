@@ -12,7 +12,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{height:100%}
+html,body{height:100%}html{overflow-x:clip}html:has(dialog[open]){overflow:hidden}
 @supports(font:-apple-system-body){@media(hover:none){html{font:-apple-system-body}}}/* Dynamic Type: folgt der Textgröße aus den iOS-Einstellungen */
 body{margin:0;letter-spacing:-.005em;background:var(--bg);color:var(--ink);font:1rem/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:var(--disp);font-weight:600;line-height:1.25;margin:0;text-wrap:balance;letter-spacing:-.02em;hyphens:auto}

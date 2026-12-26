@@ -6,6 +6,7 @@ import { P, I, T } from './icons.js';
 import { seiten, neueErfolge } from './seiten.js';
 import { musik } from './musik.js';
 import { PROGRAMS } from './programm.js';
+import { abgleich } from './abgleich.js';
 import { loader, gestures } from './flow.js';
 import { autoUpdate, restored } from './update.js';
 import { LEN, sound, accord, off, replay } from './intro.js';
@@ -29,13 +30,16 @@ let V = { tab: 'training', page: '', id: '' }, F = F0(), auto = null, pickTo = n
 const TABS = { training: ['Heute', 'heute'], uebungen: ['Übungen', 'list'], wissen: ['Wissen', 'wissen'], verlauf: ['Fortschritt', 'stat'] };
 const toastEl = $('#toast'), main = $('#main'), dlg = $('#sheet');
 
+let gezeigt = '';
 function render(keep) {
   const y = scrollY;
   $('#nav').hidden = !!V.page;
 const nav = $('#nav'); if (!nav.firstChild) nav.innerHTML = `<div class="tabs glass"><i class="lens" aria-hidden="true"></i>${Object.entries(TABS).map(([k, [n, i]]) => `<button data-a="tab" data-v="${k}">${I(i)}<span>${n}</span></button>`).join('')}</div>`;
   nav.style.setProperty('--i', Object.keys(TABS).indexOf(V.tab)); nav.classList.remove('min');
   nav.querySelectorAll('[data-a=tab]').forEach((b) => { if (b.dataset.v === V.tab && !V.page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  main.innerHTML = X.pages[V.page] ? X.pages[V.page]() : V.tab === 'wissen' && !V.page ? X.wissen() : V.page === 'edit' ? edit() : V.page === 'auto' ? autoPage() : V.page === 'pick' ? library(true) : V.tab === 'uebungen' ? library() : V.tab === 'verlauf' ? history() : home();
+  const wo = V.page ? V.page + V.id + !!auto : V.tab, html = X.pages[V.page] ? X.pages[V.page]() : V.tab === 'wissen' && !V.page ? X.wissen() : V.page === 'edit' ? edit() : V.page === 'auto' ? autoPage() : V.page === 'pick' ? library(true) : V.tab === 'uebungen' ? library() : V.tab === 'verlauf' ? history() : home();
+  if (keep && gezeigt === wo) abgleich(main, html); else main.innerHTML = html; // dieselbe Seite: nur Änderungen übernehmen
+  gezeigt = wo;
   scrollTo(0, keep ? y : 0);
   if (keep) refocus(main); else { const h = $('h1', main); if (h && moved) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
 }
@@ -101,8 +105,9 @@ function openFlow(step = 0) { const p = prefs(), a = p.auto; ob ||= { step, leve
 function closeFlow() { flow.hidden = true; flow.innerHTML = ''; ob = null; lock2(false); }
 function drawFlow(dir) {
   const s = ob.step, n = STEPS.length - 1, need = s === 1 ? ob.level === null : s === 4 ? !ob.week : false, y = $('.fb', flow)?.scrollTop || 0;
-  flow.innerHTML = `<div class="ft">${s ? `<button class="ic" data-a="fback" aria-label="Zurück">${I('back')}</button><div class="fp" role="progressbar" aria-label="Frage ${s} von ${n}" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${s}"><i style="width:${s / n * 100}%"></i></div><span class="soft sm" aria-hidden="true">${s} von ${n}</span>` : '<span class="sp"></span><button class="lnk" data-a="flater">Später</button>'}</div>
+  const html = `<div class="ft">${s ? `<button class="ic" data-a="fback" aria-label="Zurück">${I('back')}</button><div class="fp" role="progressbar" aria-label="Frage ${s} von ${n}" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${s}"><i style="width:${s / n * 100}%"></i></div><span class="soft sm" aria-hidden="true">${s} von ${n}</span>` : '<span class="sp"></span><button class="lnk" data-a="flater">Später</button>'}</div>
   <div class="fb ${dir}">${STEPS[s]()}</div><div class="fa"><button class="btn full" data-a="fnext" ${need ? 'disabled' : ''}>${s === 0 ? "Los geht’s" : s === n ? 'Plan erstellen' : 'Weiter'}</button></div>`;
+  if (!dir && $('.fb', flow)) abgleich(flow, html); else flow.innerHTML = html;
   if ($('#fmin')) minFill($('#fmin'));
   if (dir || !moved) { const h = $('h1', flow); h.tabIndex = -1; h.focus({ preventScroll: true }); } else { $('.fb', flow).scrollTop = y; if (last) [...flow.querySelectorAll('[data-a]')].find((b) => b.dataset.a === last.a && (b.dataset.v || '') === last.v)?.focus({ preventScroll: true }); }
 }
@@ -149,9 +154,9 @@ const filterSheet = () => `<div class="body"><div class="plan" style="grid-templ
 
 // ---------- Dialoge ----------
 let shut = null; // laufende Schließ-Animation
-function open(html, name) { shut?.cancel(); shut = null; sheet = name; const y = dlg.open && dlg.dataset.n === name ? dlg.scrollTop : 0; dlg.dataset.n = name; dlg.innerHTML = html; if (!$('[data-a=close]', dlg)) dlg.insertAdjacentHTML('beforeend', `<button class="ic cl" data-a="close" aria-label="Schließen">${I('x')}</button>`); dlg.setAttribute('aria-label', $('h2', dlg)?.textContent || 'Dialog'); if (!dlg.open) dlg.showModal(); dlg.scrollTop = y; if (!y) { const h = $('h2', dlg); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } } }
+function open(html, name) { shut?.cancel(); shut = null; sheet = name; const y = dlg.open && dlg.dataset.n === name ? dlg.scrollTop : 0; const selbes = dlg.open && dlg.dataset.n === name && name !== 'ex' && !dlg.contains(toastEl); dlg.dataset.n = name; if (!html.includes('aria-label="Schließen"')) html += `<button class="ic cl" data-a="close" aria-label="Schließen">${I('x')}</button>`; if (selbes) abgleich(dlg, html); else dlg.innerHTML = html; dlg.setAttribute('aria-label', $('h2', dlg)?.textContent || 'Dialog'); const auf = !dlg.open; if (auf) dlg.showModal(); dlg.scrollTop = y; if (!selbes) { const h = $('h2', dlg); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } } }
 const close = () => { if (dlg.open) dlg.close(); };
-dlg.addEventListener('close', () => { sheet = ''; dlg.style.transform = ''; if (player.hidden) stage.stop(); dlg.innerHTML = ''; render(true); });
+dlg.addEventListener('close', () => { if (dlg.open) return; /* schon das nächste Fenster offen */ sheet = ''; dlg.style.transform = ''; if (player.hidden) stage.stop(); dlg.innerHTML = ''; render(true); });
 const soft = (d = 0) => { if (!dlg.open || calm.matches || !dlg.animate) return close(); dlg.style.transform = ''; if (shut) return; const a = shut = dlg.animate([{ transform: `translateY(${d}px)` }, { transform: 'translateY(calc(100% + 24px))' }], { duration: 200, easing: 'ease-in' }); const end = () => { if (shut === a) { shut = null; close(); } }; a.onfinish = end; setTimeout(end, 300); };
 dlg.addEventListener('click', (e) => { if (e.target === dlg) soft(); });
 const words = (e) => { const t = [e.n, e.fr, ...e.d, e.tip].join(' '), w = WORDS.filter(([r]) => r.test(t)); return w.length ? `<dl class="words">${w.map(([, n, x]) => `<div><dt>${n}</dt><dd>${x}</dd></div>`).join('')}</dl>` : ''; };
@@ -335,7 +340,7 @@ function draw() {
   const opt = rest ? { loop: true } : reps || e.move ? { sp: e.sp || 4 } : {};
   if (first) stage.show($('.stage', player), e, opt).then((ok) => { if (ok && R?.paused) stage.play(false); }); else if (stage.box && stage.opt.key !== R.ph) { stage.opt = { ...opt, key: R.ph }; stage.clock = 0; }
 }
-function pause(on) { if (!R || R.fin) return; R.paused = on; R.t = performance.now(); stage.play(!on && !calm.matches); wake(!on); musikAn(); draw(); }
+function pause(on) { if (!R || R.fin) return; R.paused = on; R.t = performance.now(); if (!on) ac?.resume().catch(() => {}); stage.play(!on && !calm.matches); wake(!on); musikAn(); draw(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (R && !R.fin && !R.paused) pause(true); } else if (R && !R.paused) wake(true); });
 function log() { if (R.active > 30 && R.done.size) put(uid('log-'), { k: 'log', n: R.p.n, t: Date.now(), s: Math.round(R.active), c: R.done.size }); }
 function finish() {
@@ -350,6 +355,7 @@ function bye() { leiste(); clearInterval(R?.iv); musik.stop(); R = null; stage.s
 // ---------- Weitere Seiten ----------
 const X = seiten({ open, toast, go, render, prefs, setPrefs, esc, img, pic, mins, close, soft, $, dlg, level, farbe, amount, say, musikAn, live: (t) => live(t), V: () => V, start: (p) => start(p), offline: () => offline, pruef: () => neueErfolge(prefs().week), fokus: () => { if (!last || !dlg.open) return; const b = [...dlg.querySelectorAll('[data-a]')].find((x) => x.dataset.a === last.a && (x.dataset.v || '') === last.v); b?.focus({ preventScroll: true }); } });
 // ---------- Aktionen ----------
+const oben = () => { render(true); scrollTo(0, 0); }; // neue Auswahl von oben zeigen, Filterzeile bleibt stehen
 const plan = (id) => get(id) || TEMPLATES.find((t) => t.id === id);
 const A = {
   bcopy: async () => { const t = backup(); try { await navigator.clipboard.writeText(t); toast('Sicherung kopiert. Jetzt in der anderen App einfügen.'); } catch { open(`<div class="body"><h2>Sicherung</h2><p class="soft">Markiere den ganzen Text und kopiere ihn.</p><textarea readonly aria-label="Sicherungstext">${esc(t)}</textarea></div>`, 'bk'); } },
@@ -367,9 +373,9 @@ const A = {
   addto: addTo, addp: (v, x) => { let id = v; if (!id) id = newPlan(freeName('Mein Plan')); const p = structuredClone(get(id)); p.items.push(item(x)); put(id, p); close(); toast(`Zu „${p.n}“ hinzugefügt`); },
   pick: () => { F = F0(); go({ page: 'pick' }); },
   padd: (v, x, b) => { const p = structuredClone(get(V.id)); p.items.push(item(v)); put(V.id, p); if (dlg.open) { close(); toast(`${BY[v].n} hinzugefügt`); return; } b.classList.add('on'); b.textContent = p.items.filter((i) => i.e === v).length; $('.bar .btn').textContent = `Fertig, ${p.items.length} im Plan`; toast(`${BY[v].n} hinzugefügt`, () => { const q = structuredClone(get(V.id)), i = q.items.map((y) => y.e).lastIndexOf(v); if (i >= 0) q.items.splice(i, 1); put(V.id, q); render(true); }); },
-  filter: () => open(filterSheet(), 'filter'), fz: (v) => { F.z = v; F.fav = false; render(); }, ffav: () => { F.fav = !F.fav; F.z = ''; render(); },
+  filter: () => open(filterSheet(), 'filter'), fz: (v) => { F.z = v; F.fav = false; oben(); }, ffav: () => { F.fav = !F.fav; F.z = ''; oben(); },
   fset: (v) => { const [k, x] = v.split(':'); if (Array.isArray(F[k])) F[k] = F[k].includes(x) ? F[k].filter((y) => y !== x) : [...F[k], x]; else F[k] = F[k] === x ? '' : x; open(filterSheet(), 'filter'); },
-  fmine: () => { F.mine = !F.mine; render(); }, fclear: () => { F = { ...F0(), mine: false }; if (dlg.open) open(filterSheet(), 'filter'); else render(); },
+  fmine: () => { F.mine = !F.mine; oben(); }, fclear: () => { F = { ...F0(), mine: false }; if (dlg.open) open(filterSheet(), 'filter'); else oben(); },
   val: (v, x, b) => { const p = structuredClone(cur()); bump(p, +v, +x); save(p); b.parentNode.querySelector('output').textContent = p.items[+v].v; $('#ptime').textContent = ptime(p); },
   rest: (v, x, b) => { const p = structuredClone(cur()); p.rest = Math.min(60, Math.max(5, Math.round((p.rest + +x) / 5) * 5)); save(p); b.parentNode.querySelector('output').textContent = `${p.rest} s`; $('#ptime').textContent = ptime(p); },
   rowm: (v) => { const p = cur(), e = BY[p.items[+v].e]; open(`<div class="body"><h2>${e.n}</h2><div><button class="opt" data-a="ex" data-v="${e.id}">Anleitung ansehen</button>${V.page === 'auto' ? `<button class="opt" data-a="swap" data-v="${v}">Gegen ähnliche Übung tauschen</button>` : `<button class="opt" data-a="dup" data-v="${v}">Verdoppeln</button>`}${+v ? `<button class="opt" data-a="up" data-v="${v}">Nach oben</button>` : ''}${+v < p.items.length - 1 ? `<button class="opt" data-a="down" data-v="${v}">Nach unten</button>` : ''}<button class="opt" style="color:var(--red)" data-a="rm" data-v="${v}">Aus dem Plan entfernen</button></div></div>`, 'row'); },
@@ -407,7 +413,7 @@ const A = {
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { if (!dlg.contains(b) || b.dataset.a === 'ton') last = { a: b.dataset.a, v: b.dataset.v || '', x: b.dataset.x || '' }; moved = true; A[b.dataset.a]?.(b.dataset.v, b.dataset.x, b); } });
 document.addEventListener('input', (e) => {
-  if (e.target.id === 'q') { F.q = e.target.value; $('#cards').innerHTML = cards(V.page === 'pick'); }
+  if (e.target.id === 'q') { F.q = e.target.value; abgleich($('#cards'), cards(V.page === 'pick')); }
   if (e.target.id === 'arange') { $('#amin').textContent = e.target.value; minFill(e.target); }
   if (e.target.id === 'fmin') { ob.min = +e.target.value; $('#fnum').textContent = ob.min; $('#finf').textContent = minInfo(ob.min); minFill(e.target); }
   if (e.target.id === 'pname') { const p = get(V.id); put(V.id, { ...p, n: e.target.value.trim() || 'Mein Plan' }); }
