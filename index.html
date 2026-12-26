@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Tendu</title>
+<meta name="claude:search" content="Tendu, eine Dehn- und Stretching-App für Ballett auf dem Handy. 84 Übungen mit animierter 3D-Tänzerin, Level von Vorbereitung ohne Vorkenntnisse bis fortgeschritten. Eigene Trainingspläne zusammenstellen oder automatisch nach Zeit erstellen lassen, dann mit Timer oder Wiederholungen geführt trainieren. Weiß, Rosa und Bordeaux. Auch: Stretch-Timer, Spagat-Trainer, Workout-App.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#210912" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tendu">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1ff91738">
+<link rel="icon" href="icons/icon-192.png?v=e8572f9b">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="splash" role="status" aria-label="Tendu wird geladen"><div class="ring"><svg viewBox="0 0 250 250" aria-hidden="true"><circle cx="125" cy="125" r="118"/><circle class="v" cx="125" cy="125" r="118"/></svg><img src="thumbs/_hero.webp" alt=""></div><b>Tendu</b><span id="splasht"></span></div>
+<main id="main"></main>
+<nav id="nav" aria-label="Hauptbereiche"></nav>
+<dialog id="sheet" aria-label="Details"></dialog>
+<section id="flow" hidden aria-label="Einrichtung"></section>
+<section id="player" hidden aria-label="Training läuft"></section>
+<div id="live" class="vh" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js" onerror="document.getElementById('splasht').textContent='Laden hat nicht geklappt. Prüfe dein Internet und öffne die App neu.'"></script>
+</body>
+</html>
