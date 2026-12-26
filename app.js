@@ -3,6 +3,7 @@ import { TEMPLATES, planTime, secs, item, generate, swap, SWITCH } from './plans
 import { S, list, get, put, del, uid, connect, status, backup, restore } from './store.js';
 import { THEMES, paint, mark } from './logo.js';
 import { loader, gestures } from './flow.js';
+import { autoUpdate, restored } from './update.js';
 import { LEN, sound, accord, off, replay } from './intro.js';
 
 const $ = (q, r = document) => r.querySelector(q);
@@ -224,7 +225,7 @@ const day = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d; };
 const web = !window.claude && 'serviceWorker' in navigator, standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let offline = false;
 if (web) {
-  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { offline = true; if (V.tab === 'verlauf' && !dlg.open && player.hidden) render(true); }).catch(() => {});
+  autoUpdate({ free: () => player.hidden && flow.hidden && !dlg.open && !drag && !document.getElementById('splash') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName), state: () => ({ V, F, auto, y: scrollY }) }).then(() => navigator.serviceWorker.ready).then(() => { offline = true; if (V.tab === 'verlauf' && !dlg.open && player.hidden) render(true); }).catch(() => {});
   navigator.storage?.persist?.().catch(() => {});
 }
 const install = () => (web && !standalone ? `<section class="sec" style="padding-top:18px"><div class="inst"><b>Als App auf den Home-Bildschirm</b><span>Tippe im Browser auf Teilen und dann auf „Zum Home-Bildschirm“. Öffne die App einmal mit Internet, danach läuft sie auch ohne.</span></div></section>` : '');
@@ -406,7 +407,7 @@ const boot = async (d) => {
   const t0 = performance.now(), klang = prefs().jingle !== false;
   paint(farbe()); if (d?.V) document.getElementById('splash')?.remove(); else sound(klang);
   if (d?.V) { V = d.V; F = { ...F0(), ...d.F }; auto = d.auto || null; }
-  render();
+  render(); if (d?.neu) { scrollTo(0, d.y || 0); toast('Tendu ist auf dem neuesten Stand'); }
   connect(() => { paint(farbe()); if (ob?.step === 0 && !moved && prefs().onb) closeFlow(); if (flow.hidden && player.hidden && !dlg.open && !drag && !/^(pname|q|arange)$/.test(document.activeElement?.id)) render(true); });
   if (window.claude && !prefs().onb) for (let i = 0; i < 25 && !status.cloud; i++) await new Promise((r) => setTimeout(r, 100)); // erst schauen, ob im Konto schon etwas liegt
   if (d?.ob) { ob = d.ob; openFlow(); } else if (!prefs().onb) openFlow();
@@ -418,4 +419,4 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // aktivie
 // Leiste wird beim Herunterscrollen kleiner und kommt beim Hochscrollen zurück
 let sy = 0; addEventListener('scroll', () => { const y = Math.max(0, scrollY), d = y - sy; if (Math.abs(d) < 8) return; sy = y; $('#nav').classList.toggle('min', d > 0 && y > 60 && y + innerHeight < document.body.scrollHeight - 40); }, { passive: true });
 gestures({ dlg, closed: soft, main, canBack: () => standalone && !!V.page && !dlg.open && player.hidden && flow.hidden && !drag, back: () => { $('.head .ic', main)?.click(); } });
-if (hot?.ready) hot.ready(boot); else boot(hot?.data);
+if (hot?.ready) hot.ready(boot); else { const r = hot?.data ? null : restored(); boot(hot?.data || (r && { ...r, neu: 1 })); }

@@ -176,3 +176,4 @@ textarea{width:100%;min-height:120px;border:0;box-shadow:inset 0 0 0 1.5px var(-
 #player:not(.rest) .pan{background:light-dark(#ffffff99,color-mix(in srgb,var(--dcard) 90%,#0000))}
 .ctl{gap:4px}.ctl .main{padding:0 min(22px,4.5vw)}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){#player:not(.rest) .pan{background:var(--card)}}
+.neu #splash{display:none}

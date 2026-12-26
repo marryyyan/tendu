@@ -61,6 +61,10 @@ export async function loadBody(base = './') {
   g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4, true));
   g.setIndex(new T.BufferAttribute(new Uint16Array(bin, o, t * 3), 1));
   g.computeVertexNormals();
+  // Seite (1 links, 2 rechts, 0 Rumpf), Arm oder Bein, Kopf: für die Farbflächen im Papierschnitt
+  const part = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { let m = 0; for (let k = 1; k < 4; k++) if (sw[i * 4 + k] > sw[i * 4 + m]) m = k; const b = meta.bones[si[i * 4 + m]], a = /^(armB|fore|hand|fing|thumb)/.test(b), l = /^(thigh|shin|foot|toes)/.test(b); if (a || l) part[i * 3] = b.endsWith('L') ? 1 : 2; part[i * 3 + 1] = a ? 1 : 0; part[i * 3 + 2] = b === 'head' ? 1 : 0; }
+  g.setAttribute('part', new T.BufferAttribute(part, 3));
   // Formziel "dome": das Längsgewölbe hebt sich, Ferse und Ballen bleiben am Boden
   const dome = new Float32Array(n * 3), fz = (s, k) => meta.joints[k + s][2];
   for (let i = 0; i < n; i++) {
@@ -81,19 +85,13 @@ export class Dancer {
     this.Q = {}; this.P = {};
     this.list = this.bones.map((b) => { const o = new T.Bone(); o.name = b; return o; });
     const inv = this.bones.map((b) => new T.Matrix4().makeTranslation(-this.J[b].x, -this.J[b].y, -this.J[b].z));
-    this.mesh = new T.SkinnedMesh(this.g, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: .62, sheen: .5, sheenRoughness: .5, sheenColor: new T.Color('#ffd9d0') }));
-    // Stoffkanten gestochen scharf: Abstandsmasken statt Farbverlauf
-    this.mesh.material.onBeforeCompile = (s) => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mask; varying vec3 vMask;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMask = mask;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMask;').replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 w = fwidth(vMask) + .004, k = smoothstep(-w, w, vMask);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72,.23,.25), k.z);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.028,.009,.005), k.y);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.065,.014,.15), k.x);`);
-    };
+    this.far = { value: new T.Vector4() }; // Abdunkelung der hinteren Gliedmaßen: Bein links, Bein rechts, Arm links, Arm rechts
+    this.form = { value: 0 }; // zweite Tonfläche, nur für Nahaufnahmen der Füße
+    this.mesh = new T.SkinnedMesh(this.g, this.paper(false)); this.edge = new T.SkinnedMesh(this.g, this.paper(true)); this.edge.frustumCulled = false;
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.mesh.bind(new T.Skeleton(this.list, inv), new T.Matrix4());
-    this.group = new T.Group(); this.group.add(this.mesh, ...this.list);
+    this.edge.bind(this.mesh.skeleton, new T.Matrix4());
+    this.group = new T.Group(); this.group.add(this.mesh, this.edge, ...this.list);
     const J = this.J;
     for (const s of 'LR') {
       const up = J['foreA' + s].clone().sub(J['armA' + s]), fo = J['hand' + s].clone().sub(J['foreA' + s]);
@@ -105,6 +103,31 @@ export class Dancer {
         sd: J['foot' + s].clone().sub(J['shin' + s]).normalize(), sl: J['foot' + s].distanceTo(J['shin' + s]),
         ff: new T.Vector3(J['toes' + s].x - J['foot' + s].x, 0, J['toes' + s].z - J['foot' + s].z).normalize() };
     }
+  }
+  paper(edge) { // Papierschnitt: flache Farben. edge = schmale dunklere Schnittkante hinter jeder Form
+    const m = new T.MeshBasicMaterial({ vertexColors: true, side: edge ? T.BackSide : T.FrontSide });
+    const col = (h) => { const k = new T.Color(h); return `vec3(${[k.r, k.g, k.b].map((x) => x.toFixed(4)).join()})`; };
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, { far: this.far, form: this.form });
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mask, part; varying vec3 vMask, vPart; varying float vLight;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvMask = mask; vPart = part; ${edge ? 'transformed += normal * .0032;' : ''}`)
+        .replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvLight = dot(normalize(objectNormal), normalize(vec3(-.3, 1., .35)));');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMask, vPart; varying float vLight; uniform vec4 far; uniform float form;').replace('#include <color_fragment>', `
+        vec3 q = vColor.rgb, w = fwidth(vMask) + .004, k = smoothstep(-w, w, vMask);
+        vec3 f = mix(${col('#e8a583')}, ${col('#ffc9b8')}, vPart.z > .5 ? 0. : smoothstep(.72, .86, q.b / max(q.g, .001)));
+        f = mix(f, ${col('#ff7a2f')}, k.z); f = mix(f, ${col('#2a1650')}, k.y); f = mix(f, ${col('#4a2391')}, k.x);
+        float d = vPart.x < .5 ? 0. : vPart.y > .5 ? (vPart.x < 1.5 ? far.z : far.w) : (vPart.x < 1.5 ? far.x : far.y);
+        f = mix(f, ${col('#a24f6e')}, d * .3);
+        f = mix(f, ${col('#a24f6e')}, form * .22 * (1. - smoothstep(.1, .1 + fwidth(vLight), vLight)));
+        ${edge ? `f = mix(f, ${col('#7a2f5a')}, .5);` : ''}
+        diffuseColor.rgb = f;`);
+    };
+    m.customProgramCacheKey = () => `papier${edge}`;
+    return m;
+  }
+  light(dir) { // dir: Richtung zur Kamera. Nur bei seitlichem Blick gibt es ein hinteres Bein und einen hinteren Arm
+    const f = (q) => { const d = new T.Vector3(1, 0, 0).applyQuaternion(q).dot(dir), s = clamp((Math.abs(d) - .5) / .2, 0, 1); return d > 0 ? [0, s] : [s, 0]; };
+    this.far.value.set(...f(this.Q.pelvis), ...f(this.Q.chest));
   }
   child(b, parent) { this.P[b] = this.J[b].clone().sub(this.J[parent]).applyQuaternion(this.Q[parent]).add(this.P[parent]); return this.P[b]; }
   at(name, parent) { return this.J[name].clone().sub(this.J[parent]).applyQuaternion(this.Q[parent]).add(this.P[parent]); }
@@ -216,7 +239,7 @@ export class Dancer {
     return box;
   }
   pose(p) {
-    this.mesh.morphTargetInfluences[0] = p.dome || 0;
+    this.mesh.morphTargetInfluences[0] = this.edge.morphTargetInfluences[0] = p.dome || 0;
     const { Q, P } = this; for (const k in Q) delete Q[k]; for (const k in P) delete P[k];
     const q = (a) => basis(V(a[0]), V(a[1]));
     Q.pelvis = q(p.p); Q.chest = q(p.c); Q.head = q(p.h);
@@ -238,30 +261,30 @@ export class Dancer {
 }
 
 // ---------- Bühne ----------
-const mat = (c, r = .6, m = 0) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+const mat = (c) => new T.MeshLambertMaterial({ color: c }), flat = (c) => new T.MeshBasicMaterial({ color: c });
 function rod(a, b, r, m) {
   const d = b.clone().sub(a), o = new T.Mesh(new T.CylinderGeometry(r, r, d.length(), 20), m);
   o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(Y, d.normalize()); o.castShadow = true; return o;
 }
-const WOOD = '#c98f5e', STEEL = '#b9a9a6';
+const WOOD = '#d79a63', STEEL = '#a99fc4';
 function buildProp([k, o = {}]) {
   const g = new T.Group();
   if (k === 'barre') { // längs x (oder z mit along:'z')
     const h = o.h || 1.02, w = o.w || .85, c = V([o.x || 0, 0, o.z || 0]), d = o.along === 'z' ? Z : new T.Vector3(1, 0, 0);
     const A = c.clone().addScaledVector(d, -w), B = c.clone().addScaledVector(d, w);
-    g.add(rod(A.clone().setY(h), B.clone().setY(h), .022, mat(WOOD)));
-    for (const e of [A, B]) { const i = e.clone().lerp(c, .12); g.add(rod(i.clone().setY(0), i.clone().setY(h), .014, mat(STEEL, .35, .5))); const s = o.along === 'z' ? new T.Vector3(1, 0, 0) : Z; g.add(rod(i.clone().addScaledVector(s, -.2).setY(.014), i.clone().addScaledVector(s, .2).setY(.014), .014, mat(STEEL, .35, .5))); }
+    g.add(rod(A.clone().setY(h), B.clone().setY(h), .022, flat(WOOD)));
+    for (const e of [A, B]) { const i = e.clone().lerp(c, .12); g.add(rod(i.clone().setY(0), i.clone().setY(h), .014, flat(STEEL))); const s = o.along === 'z' ? new T.Vector3(1, 0, 0) : Z; g.add(rod(i.clone().addScaledVector(s, -.2).setY(.014), i.clone().addScaledVector(s, .2).setY(.014), .014, flat(STEEL))); }
   } else if (k === 'box') {
-    const m = new T.Mesh(new T.BoxGeometry(...o.s), mat(o.c || '#6d4aa8', .8)); m.position.set(...o.at); m.castShadow = m.receiveShadow = true; g.add(m);
+    const m = new T.Mesh(new T.BoxGeometry(...o.s), mat(o.c || '#6d4aa8')); m.position.set(...o.at); m.castShadow = m.receiveShadow = true; g.add(m);
   } else if (k === 'wall') {
-    const m = new T.Mesh(new T.BoxGeometry(...(o.s || [1.7, 1.9, .04])), mat('#ddd3ee', .95)); m.material.emissive.set('#47405a'); m.position.set(...o.at); m.receiveShadow = true; g.add(m);
+    const m = new T.Mesh(new T.BoxGeometry(...(o.s || [1.7, 1.9, .04])), flat('#cfc2ea')); m.position.set(...o.at); m.receiveShadow = true; g.add(m);
   } else if (k === 'chair') {
     const m = mat(WOOD), [x, z] = o.at, h = .45, w = .21; const s = new T.Mesh(new T.BoxGeometry(.44, .035, .42), m); s.position.set(x, h - .018, z); s.castShadow = s.receiveShadow = true; g.add(s);
     for (const a of [-1, 1]) for (const b of [-1, 1]) g.add(rod(V([x + a * w * .92, 0, z + b * w * .9]), V([x + a * w * .92, h, z + b * w * .9]), .016, m));
   } else if (k === 'mat') {
-    const m = new T.Mesh(new T.BoxGeometry(...(o.s || [.7, .012, 1.9])), mat('#ded2f2', .95)); m.position.set(o.x || 0, -.006, o.z || 0); m.receiveShadow = true; g.add(m);
-  } else if (k === 'towel') { const m = new T.Mesh(new T.BoxGeometry(...o.s), mat('#fff3ee', 1)); m.position.set(...o.at); m.receiveShadow = true; g.add(m);
-  } else if (k === 'ball') { const m = new T.Mesh(new T.SphereGeometry(o.r, 32, 24), mat('#6d4aa8', .7)); m.position.set(...o.at); m.castShadow = true; g.add(m); }
+    const m = new T.Mesh(new T.BoxGeometry(...(o.s || [.7, .012, 1.9])), flat('#cdbcf0')); m.position.set(o.x || 0, -.006, o.z || 0); m.receiveShadow = true; g.add(m);
+  } else if (k === 'towel') { const m = new T.Mesh(new T.BoxGeometry(...o.s), flat('#fff3ee')); m.position.set(...o.at); m.receiveShadow = true; g.add(m);
+  } else if (k === 'ball') { const m = new T.Mesh(new T.SphereGeometry(o.r, 32, 24), flat('#6d4aa8')); m.position.set(...o.at); m.castShadow = true; g.add(m); }
   return g;
 }
 export class Stage {
@@ -273,10 +296,10 @@ export class Stage {
     this.d = new Dancer(body); this.scene.add(this.d.group);
     this.scene.add(new T.HemisphereLight('#fff3ee', '#c3a6cc', 1.9));
     const k = this.key = new T.DirectionalLight('#fff4ea', 2.5); k.castShadow = true; k.shadow.mapSize.set(1024, 1024);
-    Object.assign(k.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: .5, far: 8 }); k.shadow.bias = -.0006; k.shadow.normalBias = .012; k.shadow.radius = 5;
+    Object.assign(k.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: .5, far: 8 }); k.shadow.bias = -.0006; k.shadow.normalBias = .012; k.shadow.radius = 2;
     const rim = this.rim = new T.DirectionalLight('#ffc9d2', 1.1);
     this.scene.add(k, k.target, rim, rim.target);
-    const fl = new T.Mesh(new T.PlaneGeometry(8, 8), new T.ShadowMaterial({ color: '#2a1650', opacity: .3 })); fl.rotation.x = -Math.PI / 2; fl.position.y = -.001; fl.receiveShadow = true; this.scene.add(fl);
+    const fl = new T.Mesh(new T.PlaneGeometry(8, 8), new T.ShadowMaterial({ color: '#2a1650', opacity: .13 })); fl.rotation.x = -Math.PI / 2; fl.position.y = -.001; fl.receiveShadow = true; this.scene.add(fl);
     this.props = new T.Group(); this.scene.add(this.props); this.band = null;
     this.yaw = 0; this.pitch = 0; this.canvas = canvas;
   }
@@ -311,8 +334,9 @@ export class Stage {
     if (this.ex.band) {
       const pts = this.ex.band.map((n) => (Array.isArray(n) ? this.d.anchor(n[0]).add(V(n[1])) : this.d.anchor(n)));
       const cv = new T.CatmullRomCurve3(pts, false, 'catmullrom', .15);
-      this.band = new T.Mesh(new T.TubeGeometry(cv, 40, .011, 8), this.bm || (this.bm = mat('#ff7a2f', .6))); this.band.castShadow = true; this.scene.add(this.band);
+      this.band = new T.Mesh(new T.TubeGeometry(cv, 40, .011, 8), this.bm || (this.bm = flat('#d9480f'))); this.band.castShadow = true; this.scene.add(this.band);
     }
+    this.d.light(this.cam.getWorldDirection(new T.Vector3()).negate()); this.d.form.value = this.ex.focus === 'feet' ? 1 : 0;
     this.r.render(this.scene, this.cam);
   }
 }
