@@ -27,9 +27,11 @@ export function restore(text, known) { // gibt { plan, log } zurück oder wirft 
   const d = JSON.parse(text.trim()), n = { plan: 0, log: 0 };
   if (d?.app !== 'dehnstudio' || typeof d.items !== 'object' || !d.items) throw new Error('fremd');
   for (const [id, v] of Object.entries(d.items)) {
-    if (!/^[\w-]{1,60}$/.test(id) || !v || !['plan', 'log', 'prefs'].includes(v.k)) continue;
+    if (!/^[\w-]{1,60}$/.test(id) || !v || !['plan', 'log', 'prefs', 'mess', 'erfolg', 'quiz', 'prog'].includes(v.k)) continue;
     if (v.k === 'plan') { if (!Array.isArray(v.items)) continue; v.items = v.items.filter((i) => known(i?.e) && i.v > 0); v.n = String(v.n || 'Mein Plan'); }
     if (v.k === 'log' && !(v.t > 0 && v.s >= 0)) continue;
+    if (v.k === 'mess' && !(v.t > 0 && v.v >= 0 && ['spagat', 'quer', 'vor'].includes(v.m))) continue;
+    if (v.k === 'prog' && !(['stunde', 'arches', 'spagat'].includes(v.p) && v.n >= 0)) continue;
     const o = S.items[id]; if (o && !o.del && v.k !== 'prefs' && (o.u || 0) >= (v.u || 0)) continue;
     const { k, ...x } = v; put(id, { ...x, k }); if (k in n) n[k]++;
   }
