@@ -9,11 +9,14 @@ import { PROGRAMS } from './programm.js';
 import { abgleich } from './abgleich.js';
 import { loader, gestures } from './flow.js';
 import { autoUpdate, restored } from './update.js';
+import { GESICHT, HAUT, HAAR, AUGE, FRISUR, look, kennung, vorlage, STANDARD } from './look.js';
+import { eigen, standard, lade, erzeuge, KOPF } from './bilder.js';
+import { STELLEN, schone, belastet } from './schonen.js';
 import { LEN, sound, accord, off, replay } from './intro.js';
 
 const $ = (q, r = document) => r.querySelector(q);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const pic = (id) => `thumbs/${farbe()}/${id}.webp`; // Bilder liegen je Farbwelt bereit
+const pic = (id) => eigen(id) || `thumbs/${farbe()}/${id}.webp`; // die Standard-Tänzerin liegt je Farbwelt bereit, andere zeichnet das Handy selbst
 const img = (id) => `<img src="${pic(id)}" alt="" loading="lazy">`;
 const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const mins = (s) => `${Math.max(1, Math.round(s / 60))} Min.`;
@@ -21,7 +24,11 @@ const amount = (it) => (BY[it.e].ty === 't' ? `${it.v} s` : `${it.v} ×`) + (BY[
 const prefs = () => ({ fav: [], sound: true, voice: false, auto: { min: 20, goals: [], lv: 2, eq: [], hold: 1, kraft: true }, ...(get('prefs') || {}) });
 const setPrefs = (p) => put('prefs', { ...prefs(), ...p, k: 'prefs' });
 const level = () => prefs().level ?? null; // 0–3, null = noch nicht gewählt
-const autoOpts = () => { const a = prefs().auto; return { ...a, lv: level() ?? a.lv }; };
+const autoOpts = () => { const a = prefs().auto; return { ...a, lv: level() ?? a.lv, last: faktor(), ohne: zw().length ? (e) => belastet(e, zw()) : null }; };
+const faktor = () => Math.min(1.5, Math.max(.6, +prefs().last || 1)); // wächst oder sinkt mit den Bewertungen nach dem Training
+const zw = () => { const z = prefs().zwickt; return z && z.t === +day(Date.now()) && Array.isArray(z.s) ? z.s.filter((s) => STELLEN[s]) : []; }; // gilt nur heute
+const figur = () => kennung(prefs().look);
+const namen = (a) => a.map((s) => STELLEN[s][0]).join(', ').replace(/, ([^,]*)$/, ' und $1');
 const fav = () => new Set(prefs().fav);
 
 // ---------- Zustand ----------
@@ -72,9 +79,10 @@ function home() {
   const mine = own.find((p) => p.items.length), top = mine || fit[0], w = week(), pr = X.hero();
   return `<header class="large"><p class="soft">${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>Heute</h1><button class="ic glass gear" data-a="set" aria-label="Einstellungen">${I('gear')}</button></header>
   <div class="hero"><img src="${pic('_hero')}" alt="">${pr ? `<button class="t" data-a="${pr.a}"><small>${PROGRAMS[get('prog').p].n}</small><h2>${pr.h}</h2><span>${pr.t}</span></button>${pr.b}</div>` : `<button class="t" data-a="${mine ? 'edit' : 'tpl'}" data-v="${esc(top.id)}"><h2>${esc(top.n)}</h2><span>${mins(planTime(top))}, ${top.items.length} Übungen</span></button><button class="btn" data-a="start" data-v="${esc(top.id)}">${I('play')}Training starten</button></div>`}
-  ${X.messBanner()}<section class="sec"><div class="wk"><b>${goalText(w.n)}</b><span class="soft sm">diese Woche</span><ol aria-hidden="true">${w.d.map(([x, m]) => `<li class="${m ? 'on' : ''}${+x === +w.now ? ' now' : ''}"><i></i>${x.toLocaleDateString('de-DE', { weekday: 'short' }).slice(0, 2)}</li>`).join('')}</ol></div></section>
+  ${offen() && !R ? `<section class="sec"><button class="ban kl" data-a="wfrag">${T('weiter')}<span><b>Training fortsetzen</b><small>${esc(offen().p.n)}</small></span>${I('chev')}</button></section>` : ''}${X.monatBanner()}${X.messBanner()}<section class="sec"><div class="wk"><b>${goalText(w.n)}</b><span class="soft sm">diese Woche</span><ol aria-hidden="true">${w.d.map(([x, m]) => `<li class="${m ? 'on' : ''}${+x === +w.now ? ' now' : ''}"><i></i>${x.toLocaleDateString('de-DE', { weekday: 'short' }).slice(0, 2)}</li>`).join('')}</ol></div></section>
   ${lv === null ? `<section class="sec"><header><h2>Wo stehst du gerade?</h2></header>${levelOpts()}</section>` : ''}
-  ${install()}${X.banner()}
+  <section class="sec"><button class="ban kl" data-a="zwickt">${T('herz')}<span><b>${zw().length ? `Heute geschont: ${namen(zw())}` : 'Zwickt heute etwas?'}</b><small>${zw().length ? 'Belastende Übungen werden getauscht' : 'Tendu nimmt Rücksicht darauf'}</small></span>${I('chev')}</button></section>
+  ${!prefs().look && !prefs().lkneu ? `<section class="sec"><button class="ban kl" data-a="figur">${T('person')}<span><b>Gestalte deine Tänzerin</b><small>Gesicht, Hautton, Frisur und Haarfarbe</small></span>${I('chev')}</button></section>` : ''}${install()}${X.banner()}
   <section class="sec"><header><h2>Neuer Plan</h2></header><div class="two"><button class="tile" data-a="auto">${I('wand')}<b>Automatisch</b><span>nach Zeit und Ziel</span></button><button class="tile" data-a="new">${I('hand')}<b>Selbst wählen</b><span>Übung für Übung</span></button></div></section>
   <section class="sec"><header><h2>Meine Pläne</h2></header>
   ${own.length ? own.map((p) => planRow(p, true)).join('') : '<p class="soft">Hier erscheinen deine Pläne, sobald du einen erstellst oder eine Vorlage übernimmst.</p>'}</section>
@@ -92,7 +100,8 @@ const wkPic = (n) => `<svg class="pi wk" viewBox="0 0 32 32" aria-hidden="true">
 const minInfo = (m) => (m <= 5 ? 'Kurz zwischendurch' : m <= 10 ? 'Guter Einstieg' : m <= 15 ? 'Mit Zeit für jede Seite' : m <= 25 ? 'Ausgewogen' : m <= 40 ? 'Ausführlich' : 'Volles Programm');
 const pickRow = (k, v, on, t, s, ic = '') => `<button data-a="fsel" data-v="${k}:${v}" aria-pressed="${on}">${ic}<span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span><i aria-hidden="true">${I('ok')}</i></button>`;
 const STEPS = [
-  () => `<div class="intro"><img src="${pic('_hero')}" alt="Tänzerin im stehenden Bogen"><h1>Beweglich werden, Schritt für Schritt</h1><p class="soft">Fünf kurze Fragen, dann stellen wir deinen ersten Plan zusammen.</p></div>`,
+  () => `<div class="intro"><img src="${pic('_hero')}" alt="Tänzerin im stehenden Bogen"><h1>Beweglich werden, Schritt für Schritt</h1><p class="soft">Gestalte deine Tänzerin, beantworte ein paar kurze Fragen, und dein erster Plan ist fertig.</p></div>`,
+  () => `<h1>Wie soll deine Tänzerin aussehen?</h1><p class="soft">Sie zeigt dir alle Übungen. Du kannst sie später jederzeit ändern.</p>${lookBox()}`,
   () => `<h1>Wie viel Erfahrung hast du mit Ballett?</h1><div class="picks">${Object.entries(LEVELS).map(([k, n]) => pickRow('level', k, ob.level === +k, n, LEVEL_INFO[k], LPIC[k]())).join('')}</div>`,
   () => `<h1>Was möchtest du erreichen?</h1><p class="soft">Wähle so viel du magst. Ohne Auswahl trainierst du den ganzen Körper.</p><div class="gpick">${Object.entries(GOALS).map(([k, n]) => `<button data-a="fsel" data-v="goals:${k}" aria-pressed="${ob.goals.includes(k)}"><img src="${pic(GPIC[k][0])}" alt=""><b>${n}</b><small>${GPIC[k][1]}</small><i aria-hidden="true">${I('ok')}</i></button>`).join('')}</div>`,
   () => `<h1>Wie lange möchtest du pro Einheit üben?</h1><div class="mins"><p aria-hidden="true"><span id="fnum">${ob.min}</span> Minuten</p><p class="soft" id="finf" aria-hidden="true">${minInfo(ob.min)}</p><input type="range" class="rng" id="fmin" min="5" max="60" step="5" value="${ob.min}" aria-label="Minuten pro Einheit"><div class="soft sm" aria-hidden="true"><span>5</span><span>20</span><span>40</span><span>60</span></div></div>`,
@@ -102,18 +111,18 @@ const STEPS = [
 const minFill = (r) => { r.style.setProperty('--p', `${(r.value - r.min) / (r.max - r.min) * 100}%`); r.setAttribute('aria-valuetext', `${r.value} Minuten, ${minInfo(+r.value)}`); };
 const lock2 = (on) => { main.inert = $('#nav').inert = on; document.body.style.overflow = on ? 'hidden' : ''; };
 function openFlow(step = 0) { const p = prefs(), a = p.auto; ob ||= { step, level: p.level ?? null, goals: [...a.goals], min: p.level != null ? a.min : 10, week: p.week || null, eq: [...a.eq] }; flow.hidden = false; lock2(true); drawFlow(''); }
-function closeFlow() { flow.hidden = true; flow.innerHTML = ''; ob = null; lock2(false); }
+function closeFlow() { flow.hidden = true; flow.innerHTML = ''; ob = null; stage.stop(); lock2(false); }
 function drawFlow(dir) {
-  const s = ob.step, n = STEPS.length - 1, need = s === 1 ? ob.level === null : s === 4 ? !ob.week : false, y = $('.fb', flow)?.scrollTop || 0;
+  const s = ob.step, n = STEPS.length - 1, need = s === 2 ? ob.level === null : s === 5 ? !ob.week : false, y = $('.fb', flow)?.scrollTop || 0;
   const html = `<div class="ft">${s ? `<button class="ic" data-a="fback" aria-label="Zurück">${I('back')}</button><div class="fp" role="progressbar" aria-label="Frage ${s} von ${n}" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${s}"><i style="width:${s / n * 100}%"></i></div><span class="soft sm" aria-hidden="true">${s} von ${n}</span>` : '<span class="sp"></span><button class="lnk" data-a="flater">Später</button>'}</div>
   <div class="fb ${dir}">${STEPS[s]()}</div><div class="fa"><button class="btn full" data-a="fnext" ${need ? 'disabled' : ''}>${s === 0 ? "Los geht’s" : s === n ? 'Plan erstellen' : 'Weiter'}</button></div>`;
   if (!dir && $('.fb', flow)) abgleich(flow, html); else flow.innerHTML = html;
-  if ($('#fmin')) minFill($('#fmin'));
+  if ($('#fmin')) minFill($('#fmin')); if (s === 1) { if (dir || !stage.box) lookZeig(); } else stage.stop();
   if (dir || !moved) { const h = $('h1', flow); h.tabIndex = -1; h.focus({ preventScroll: true }); } else { $('.fb', flow).scrollTop = y; if (last) [...flow.querySelectorAll('[data-a]')].find((b) => b.dataset.a === last.a && (b.dataset.v || '') === last.v)?.focus({ preventScroll: true }); }
 }
 const preload = (ids) => Promise.all(ids.map((id) => { const i = new Image(); i.src = pic(id); return i.decode().catch(() => {}); }));
 async function finishFlow() {
-  const o = ob; setPrefs({ level: o.level, week: o.week, onb: 1, auto: { ...prefs().auto, min: o.min, goals: o.goals, eq: o.eq, lv: o.level } }); F = F0();
+  const o = ob; setPrefs({ level: o.level, week: o.week, onb: 1, auto: { ...prefs().auto, min: o.min, goals: o.goals, eq: o.eq, lv: o.level } }); F = F0(); if (!await tanzbereit()) return;
   const opt = { ...autoOpts(), fav: fav() }, n = EX.filter((e) => e.lv <= o.level && e.eq.every((q) => o.eq.includes(q))).length; let plan;
   const ok = await loader(flow, { title: 'Dein Plan wird zusammengestellt', ms: 4200, steps: [{ t: `Level „${LEVELS[o.level]}“ einstellen` }, { t: `Aus ${n} passenden Übungen auswählen`, run: () => { plan = generate(opt); } }, { t: 'Aufwärmen und Ausklang einplanen', run: () => preload(plan ? plan.items.map((i) => i.e) : []) }, { t: 'Tänzerin vorbereiten', run: () => stage.load() }] });
   if (!ok) return;
@@ -164,7 +173,7 @@ function exSheet(id) {
   const e = BY[id];
   open(`<div class="stage"><img src="${pic(id)}" alt="${e.n}"><button class="ic" style="left:12px" data-a="fav" data-v="${id}" aria-label="Favorit" aria-pressed="${fav().has(id)}"><svg class="i" viewBox="0 0 24 24" ${fav().has(id) ? 'style="fill:var(--red);stroke:var(--red)"' : ''}>${P.heart}</svg></button><button class="ic" style="right:12px" data-a="close" aria-label="Schließen">${I('x')}</button><button class="ic low" style="left:12px" data-a="spin" aria-label="Figur drehen">${I('turn')}</button><button class="ic low" style="right:12px" data-a="hold" aria-label="Bewegung anhalten">${I('pause')}</button></div>
   <div class="body"><div><h2>${e.n}</h2><p class="meta">${e.fr ? `<span>${e.fr}</span>` : ''}<span>${LEVELS[e.lv]}</span><span>${amount(item(id))}</span><span>${e.eq.length ? e.eq.map((q) => EQUIP[q]).join(', ') : 'Ohne Hilfsmittel'}</span></p></div>
-  <ol class="steps">${e.d.map((d) => `<li>${d}</li>`).join('')}</ol><div class="tip"><b>Darauf achten</b>${e.tip}</div>
+  <ol class="steps">${e.d.map((d) => `<li>${d}</li>`).join('')}</ol>${zw().some((s) => belastet(id, [s])) ? `<div class="tip"><b>Heute lieber auslassen</b>Belastet: ${namen(zw().filter((s) => belastet(id, [s])))}</div>` : ''}<div class="tip"><b>Darauf achten</b>${e.tip}</div>
   <p><b>Dehnt und fordert:</b> ${e.m.map((m) => MUSCLES[m]).join(', ')}${e.z.length ? `<br><b>Hilft bei:</b> ${e.z.map((z) => GOALS[z]).join(', ')}` : ''}</p>
   ${words(e)}<div class="acts"><button class="btn o" data-a="one" data-v="${id}">Jetzt üben</button><button class="btn" data-a="${V.page === 'pick' || V.page === 'edit' ? 'padd' : 'addto'}" data-v="${id}">Zum Plan</button></div></div>`, 'ex');
   stage.show($('.stage', dlg), e, { loop: true }).then((ok) => { if (!ok) dlg.querySelectorAll('.low').forEach((b) => { b.hidden = true; }); else holdBtn(); });
@@ -256,7 +265,7 @@ const stage = {
   st: null, box: null, clock: 0, last: 0, run: false, raf: 0, opt: {}, tok: 0,
   async load() {
     if (!this.p) this.p = (async () => {
-      const { loadBody, Stage } = await import('./figure.js'), body = await loadBody('./');
+      const { loadBody, Stage } = await import('./figure.js'), body = await loadBody('./', this.wer = figur());
       this.c = document.createElement('canvas'); this.c.setAttribute('aria-hidden', 'true'); this.st = new Stage(this.c, body);
       let x = null; this.c.addEventListener('pointerdown', (e) => { x = e.clientX; this.c.setPointerCapture(e.pointerId); });
       this.c.addEventListener('pointermove', (e) => { if (x === null) return; const d = e.clientX - x; x = e.clientX; this.st.yaw -= d * .5 * (this.box?.classList.contains('mir') ? -1 : 1); this.st.view(); if (!this.run) this.frame(); });
@@ -266,9 +275,10 @@ const stage = {
     })().catch((e) => { this.p = null; throw e; });
     return this.p;
   },
+  async zieh(k) { if (this.wer === k) return; this.wer = k; const { loadBody } = await import('./figure.js'), b = await loadBody('./', k); if (this.wer === k) { this.st.person(b); if (this.box && !this.run) this.frame(); } }, // Aussehen wechseln
   async show(box, ex, opt) {
     const k = ++this.tok; this.stop(); this.tok = k;
-    try { await this.load(); } catch { return false; } // Standbild bleibt sichtbar
+    try { await this.load(); await this.zieh(opt.wer || figur()); } catch { return false; } // Standbild bleibt sichtbar
     if (k !== this.tok || !box.isConnected) return false;
     this.ro.disconnect(); this.box = box; this.opt = opt; this.clock = 0; this.force = false; box.prepend(this.c); this.st.set(ex); this.ro.observe(box);
     this.play(!calm.matches); this.frame(); box.classList.add('on'); return true;
@@ -291,18 +301,41 @@ function tone(f, d = .16, g = .25, at = 0) { if (!ac || !prefs().sound) return; 
 const buzz = (p) => { try { navigator.vibrate?.(p); } catch { /* nicht verfügbar */ } };
 const say = (t) => { if (!prefs().voice || !window.speechSynthesis) return; try { musik.leise(3.5); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; speechSynthesis.speak(u); } catch { /* nicht verfügbar */ } };
 async function wake(on) { try { if (on && !lock) { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); } else if (!on) { await lock?.release(); lock = null; } } catch { lock = null; } }
+// Laufendes Training merken, damit es weitergeht, falls das Handy die App beendet
+const WK = 'tendu.weiter';
+const offen = () => { try { const w = JSON.parse(localStorage.getItem(WK)); return w && Array.isArray(w.p?.items) && w.p.items.length && w.p.items.every((i) => BY[i?.e] && i.v > 0) && Array.isArray(w.done) && w.k >= 0 ? w : null; } catch { return null; } };
+const vergiss = () => { try { localStorage.removeItem(WK); } catch { /* egal */ } };
+function merke() { if (!R || R.fin || (!R.k && !R.done.size)) return; const items = R.p.items.map((it, i) => ({ ...it, v: R.steps.find((s) => s.i === i).it.v })); try { localStorage.setItem(WK, JSON.stringify({ p: { ...R.p, items }, k: R.k, done: [...R.done], active: R.active, u: Date.now() })); } catch { /* egal */ } }
+const eintrag = (w) => { if (w.active > 30 && w.done.length) { const id = uid('log-'); put(id, { k: 'log', n: String(w.p.n), t: w.u, s: Math.round(w.active), c: w.done.length }); return id; } };
+function altes() { const w = offen(); if (!w) return vergiss(); if (Date.now() - w.u > 12 * 36e5) { eintrag(w); vergiss(); } } // nach 12 Stunden zählt es als beendet
+function wfrag() {
+  const w = offen(); if (!w) return render(true); let k = 0; for (const [i, it] of w.p.items.entries()) { if (k + (BY[it.e].s ? 2 : 1) > w.k) { k = i; break; } k += BY[it.e].s ? 2 : 1; if (i === w.p.items.length - 1) k = i; }
+  open(`<div class="body"><h2>Weitermachen, wo du warst?</h2><div class="plan" style="grid-template-columns:84px 1fr;border:0"><span class="pic">${img(w.p.items[k].e)}</span><span><b>${esc(w.p.n)}</b><br><span class="soft">Übung ${k + 1} von ${w.p.items.length}: ${BY[w.p.items[k].e].n}</span></span></div><div class="acts"><button class="btn o" data-a="wnein">Beenden</button><button class="btn" data-a="wja">${I('play')}Weitermachen</button></div></div>`, 'weiter');
+}
+// Vor dem Start auf das Rücksicht nehmen, was heute zwickt
 function start(p) {
-  if (!p?.items.length) return;
+  if (!p?.items.length) return; const z = zw(), q = schone(p, z, { lv: level() ?? 0, eq: prefs().auto.eq });
+  if (!q.neu && !q.weg) return los(p);
+  wahl = { p, q }; const t = [q.neu ? `${q.neu} ${q.neu === 1 ? 'Übung ist getauscht' : 'Übungen sind getauscht'}` : '', q.weg ? `${q.weg} ${q.weg === 1 ? 'fällt' : 'fallen'} heute weg` : ''].filter(Boolean).join(', ');
+  const da = new Set(p.items.map((i) => i.e)), leer = !q.items.length || p.items.length === 1;
+  open(leer ? `<div class="body"><h2>Heute lieber nicht</h2><p>Das belastet, was heute zwickt: ${namen(z)}.</p><div class="acts"><button class="btn o" data-a="losalt">Trotzdem üben</button><button class="btn" data-a="close">Auslassen</button></div></div>`
+    : `<div class="body"><div><h2>Für heute angepasst</h2><p class="soft">Geschont: ${namen(z)}. ${t}.</p></div><div>${q.items.map((it) => `<div class="plan" style="grid-template-columns:64px 1fr auto;padding:7px 0"><span class="pic" style="height:58px">${img(it.e)}</span><span><b>${BY[it.e].n}</b>${da.has(it.e) ? '' : '<br><span class="soft sm">Neu für heute</span>'}</span><span class="soft sm">${amount(it)}</span></div>`).join('')}</div><div class="acts" style="position:sticky;bottom:0;background:var(--bg);padding-block:8px"><button class="btn o" data-a="losalt">Unverändert</button><button class="btn" data-a="losneu">${I('play')}Starten</button></div></div>`, 'schon');
+}
+let wahl = null;
+function los(p, w) {
+  if (!p?.items.length) return; clearTimeout(probeT);
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch { ac = null; }
   const steps = []; p.items.forEach((it, i) => (BY[it.e].s ? [1, 2] : [0]).forEach((side) => steps.push({ it: { ...it }, i, side })));
-  R = { p, steps, k: 0, ph: 'rest', left: 0, total: 0, paused: false, active: 0, done: new Set(), t: performance.now() };
+  R = { p, steps, k: 0, ph: 'rest', left: 0, total: 0, paused: false, active: w?.active || 0, done: new Set(w?.done), t: performance.now() }; if (!w) { const o = offen(); if (o) eintrag(o); vergiss(); }
   if (dlg.open) { dlg.removeAttribute('data-n'); dlg.close(); }
-  toastEl.classList.remove('on'); player.hidden = false; leiste(false); main.inert = $('#nav').inert = true; document.body.style.overflow = 'hidden'; wake(true); musikAn(); enter(0, 'rest'); clearInterval(R.iv); R.iv = setInterval(tick, 100);
+  toastEl.classList.remove('on'); player.hidden = false; leiste(false); main.inert = $('#nav').inert = true; document.body.style.overflow = 'hidden'; wake(true); musikAn(); enter(Math.min(w?.k || 0, steps.length - 1), 'rest'); clearInterval(R.iv); R.iv = setInterval(tick, 100);
 }
-const musikAn = () => { if (R && !R.fin && !R.paused && X.mus()) musik.start(ac, X.vol()); else musik.stop(); };
+let probeT = 0;
+const probe = () => { if (R) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch { return; } clearTimeout(probeT); musik.start(ac, X.vol()); probeT = setTimeout(() => { if (!R) musik.stop(2); }, 8000); };
+const musikAn = () => { musik.stil(prefs().mstil); if (R && !R.fin && !R.paused && X.mus()) musik.start(ac, X.vol()); else musik.stop(); };
 function enter(k, ph) {
   if (k >= R.steps.length) return finish();
-  const s = R.steps[k], e = BY[s.it.e]; Object.assign(R, { k, ph, beep: 9, duck: false });
+  const s = R.steps[k], e = BY[s.it.e]; Object.assign(R, { k, ph, beep: 9, duck: false }); merke();
   if (ph === 'rest') { R.total = R.left = s.side === 2 ? SWITCH : k === 0 ? 6 : Math.max(5, R.p.rest); say(s.side === 2 ? 'Seite wechseln' : `${k ? 'Als Nächstes' : 'Los geht es mit'}: ${e.n}`); }
   else { R.total = R.left = e.ty === 't' ? s.it.v : 0; tone(660, .5, .22); tone(990, .7, .12, .05); buzz(80); if (e.ty === 'r') say(`${s.it.v} Wiederholungen`); }
   draw();
@@ -340,27 +373,72 @@ function draw() {
   const opt = rest ? { loop: true } : reps || e.move ? { sp: e.sp || 4 } : {};
   if (first) stage.show($('.stage', player), e, opt).then((ok) => { if (ok && R?.paused) stage.play(false); }); else if (stage.box && stage.opt.key !== R.ph) { stage.opt = { ...opt, key: R.ph }; stage.clock = 0; }
 }
-function pause(on) { if (!R || R.fin) return; R.paused = on; R.t = performance.now(); if (!on) ac?.resume().catch(() => {}); stage.play(!on && !calm.matches); wake(!on); musikAn(); draw(); }
+function pause(on) { if (!R || R.fin) return; R.paused = on; R.t = performance.now(); if (on) merke(); if (!on) ac?.resume().catch(() => {}); stage.play(!on && !calm.matches); wake(!on); musikAn(); draw(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (R && !R.fin && !R.paused) pause(true); } else if (R && !R.paused) wake(true); });
-function log() { if (R.active > 30 && R.done.size) put(uid('log-'), { k: 'log', n: R.p.n, t: Date.now(), s: Math.round(R.active), c: R.done.size }); }
+function log() { vergiss(); return eintrag({ p: R.p, active: R.active, done: [...R.done], u: Date.now() }); }
+addEventListener('pagehide', merke);
+const urteil = (v) => `<div class="urteil" role="group" aria-label="Wie war das Training?"><p id="utext">${v === undefined ? 'Wie war es?' : v ? `Alles klar. Dein Programm und automatische Pläne werden ${v > 0 ? 'etwas länger' : 'etwas kürzer'} gehalten.` : 'Prima, dann bleibt es so.'}</p><div>${[[1, 'leicht', 'Zu leicht'], [0, 'passt', 'Genau richtig'], [-1, 'schwer', 'Zu schwer']].map(([k, i, n]) => `<button data-a="urteil" data-v="${k}" aria-pressed="${v === k}">${I(i)}<span>${n}</span></button>`).join('')}</div></div>`;
 function finish() {
-  R.fin = true; clearInterval(R.iv); musik.stop(3); stage.stop(); wake(false); log(); [523, 659, 784].forEach((f, i) => tone(f, .9, .16, i * .16)); say('Geschafft. Schön gemacht.');
+  R.fin = true; clearInterval(R.iv); musik.stop(3); stage.stop(); wake(false); R.log = log(); R.last = faktor(); [523, 659, 784].forEach((f, i) => tone(f, .9, .16, i * .16)); say('Geschafft. Schön gemacht.');
   const own = R.p.prog === undefined && (!R.p.id || !get(R.p.id)), tagOk = X.fertig(R), neu = neueErfolge(prefs().week);
-  player.className = ''; player.innerHTML = `<div class="fin"><img src="${pic(neu[0]?.[3] || 'cambreseit')}" alt=""><h1 tabindex="-1">Schön getanzt!</h1><p>${esc(R.p.n)}: ${mins(R.active)}, ${R.done.size} ${R.done.size === 1 ? 'Übung' : 'Übungen'}.${tagOk ? ' Dieser Tag ist im Programm abgehakt.' : ''}</p>${neu.length ? `<div class="neu1">${I('ziel')}<span><b>Neuer Meilenstein: ${neu[0][1]}</b><small>${neu[0][2]}${neu.length > 1 ? `, dazu ${neu.length - 1} ${neu.length === 2 ? 'weiterer' : 'weitere'}` : ''}</small></span></div>` : ''}<button class="btn" data-a="bye">Fertig</button>${own && R.p.items.length > 1 ? '<button class="lnk" data-a="keep">Als eigenen Plan speichern</button>' : ''}</div>`; $('h1', player).focus();
+  player.className = ''; player.innerHTML = `<div class="fin"><img src="${pic(neu[0]?.[3] || 'cambreseit')}" alt=""><h1 tabindex="-1">Schön getanzt!</h1><p>${esc(R.p.n)}: ${mins(R.active)}, ${R.done.size} ${R.done.size === 1 ? 'Übung' : 'Übungen'}.${tagOk ? ' Dieser Tag ist im Programm abgehakt.' : ''}</p>${neu.length ? `<div class="neu1">${I('ziel')}<span><b>Neuer Meilenstein: ${neu[0][1]}</b><small>${neu[0][2]}${neu.length > 1 ? `, dazu ${neu.length - 1} ${neu.length === 2 ? 'weiterer' : 'weitere'}` : ''}</small></span></div>` : ''}${R.log ? urteil() : ''}<button class="btn" data-a="bye">Fertig</button>${own && R.p.items.length > 1 ? '<button class="lnk" data-a="keep">Als eigenen Plan speichern</button>' : ''}</div>`; $('h1', player).focus();
 }
 // iOS liest die Farbe der Statusleiste nur an einem neuen Element frisch aus, daher wird der Streifen oben jedes Mal ersetzt
 function leiste(on = true) { document.getElementById('leiste')?.remove(); if (on) { const e = document.createElement('div'); e.id = 'leiste'; document.body.append(e); } }
 function bye() { leiste(); clearInterval(R?.iv); musik.stop(); R = null; stage.stop(); wake(false); try { window.speechSynthesis?.cancel(); } catch { /* egal */ } player.hidden = true; player.innerHTML = ''; document.body.style.overflow = ''; main.inert = $('#nav').inert = false; render(true); }
 
 // ---------- Weitere Seiten ----------
-const X = seiten({ open, toast, go, render, prefs, setPrefs, esc, img, pic, mins, close, soft, $, dlg, level, farbe, amount, say, musikAn, live: (t) => live(t), V: () => V, start: (p) => start(p), offline: () => offline, pruef: () => neueErfolge(prefs().week), fokus: () => { if (!last || !dlg.open) return; const b = [...dlg.querySelectorAll('[data-a]')].find((x) => x.dataset.a === last.a && (x.dataset.v || '') === last.v); b?.focus({ preventScroll: true }); } });
+const X = seiten({ open, toast, go, render, prefs, setPrefs, esc, img, pic, mins, close, soft, $, dlg, level, farbe, amount, say, musikAn, live: (t) => live(t), V: () => V, start: (p) => start(p), offline: () => offline, pruef: () => neueErfolge(prefs().week), last: faktor, figur, probe, teile, restore: (t) => { const n = restore(t, (e) => !!BY[e]); F = F0(); figurSicher(); paint(farbe()); return n; }, backup, fokus: () => { if (!last || !dlg.open) return; const b = [...dlg.querySelectorAll('[data-a]')].find((x) => x.dataset.a === last.a && (x.dataset.v || '') === last.v); b?.focus({ preventScroll: true }); } });
 // ---------- Aktionen ----------
 const oben = () => { render(true); scrollTo(0, 0); }; // neue Auswahl von oben zeigen, Filterzeile bleibt stehen
+// Datei sichern: Teilen-Blatt auf dem Handy, sonst als Download
+async function teile(blob, name, titel) {
+  const f = new File([blob], name, { type: blob.type });
+  if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: titel }); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true;
+}
+// Gewähltes Aussehen: Bilder aus dem Speicher holen oder einmalig hier auf dem Gerät zeichnen, gern auch nebenbei
+let auftrag = null, malt = false;
+function male(p, f, melde) {
+  if (auftrag?.k === p + f) { auftrag.melde = melde || auftrag.melde; return auftrag.p; }
+  if (auftrag) auftrag.ab = true; const a = auftrag = { k: p + f, melde };
+  a.p = (async () => { if (p === STANDARD) return standard(); if (await lade(p, f).catch(() => false)) return; await erzeuge(p, f, (x, c) => { if (a.ab) throw new Error('abgelöst'); a.melde?.(x, c); }); })().finally(() => { if (auftrag === a) auftrag = null; });
+  a.p.catch(() => {}); return a.p;
+}
+/** Zeigt den Fortschritt im Vollbild, falls noch gezeichnet wird. false: abgebrochen */
+async function tanzbereit() {
+  if (malt) return true; const p = figur(), f = farbe(); let fertig = false; const job = male(p, f); job.then(() => { fertig = true; }, () => { fertig = true; }); await Promise.race([job.catch(() => {}), new Promise((r) => setTimeout(r, 250))]);
+  if (fertig) return true;
+  malt = true; if (dlg.open) close(); const zu = flow.hidden, C = 2 * Math.PI * 118; flow.hidden = false; lock2(true);
+  flow.innerHTML = `<div class="load"><div class="ring"><svg viewBox="0 0 250 250" aria-hidden="true"><circle cx="125" cy="125" r="118"/><circle class="v" cx="125" cy="125" r="118" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><canvas class="malt" width="380" height="340" aria-hidden="true"></canvas></div><div class="pc" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0 %</div><h1 tabindex="-1">Deine Tänzerin lernt die Übungen</h1><p class="soft">Das passiert nur einmal für dieses Aussehen.</p></div>`;
+  $('h1', flow).focus({ preventScroll: true }); const x = $('.malt', flow).getContext('2d'), v = $('.v', flow), pc = $('.pc', flow);
+  try { await male(p, f, (a, c) => { const n = Math.round(a * 100); v.style.strokeDashoffset = C * (1 - a); pc.textContent = `${n} %`; pc.setAttribute('aria-valuenow', n); if (c.width === 380) { x.clearRect(0, 0, 380, 340); x.drawImage(c, 0, 0); } }); } catch { setPrefs({ look: look() }); standard(); toast('Das hat auf diesem Gerät nicht geklappt. Du siehst jetzt Mila.'); }
+  malt = false; if (zu) { flow.hidden = true; flow.innerHTML = ''; lock2(false); } return true;
+}
+async function figurSicher() { await tanzbereit(); if (player.hidden) render(true); }
+// Aussehen wählen, mit Vorschau zum Drehen
+let lk = null;
+const ueb = () => (flow.hidden ? 'h3' : 'h2');
+const farbwahl = (k, n, o) => `<div class="fw"><${ueb()}>${n}<span class="soft" id="fw-${k}">${o[lk[k]][0]}</span></${ueb()}><div role="group" aria-label="${n}">${Object.entries(o).map(([v, [t, c]]) => `<button data-a="lk" data-v="${k}:${v}" aria-label="${t}" aria-pressed="${lk[k] === v}" style="--c:${c}"></button>`).join('')}</div></div>`;
+const lookWahl = () => `<div class="fw"><${ueb()}>Gesicht<span class="soft">${GESICHT[lk.g].n}</span></${ueb()}><div class="gs" role="group" aria-label="Gesicht">${Object.entries(GESICHT).map(([k, g]) => `<button data-a="lkg" data-v="${k}" aria-label="${g.n}" aria-pressed="${lk.g === k}"><img src="thumbs/${farbe()}/p_${k}.webp" alt=""></button>`).join('')}</div></div>${farbwahl('haut', 'Hautton', HAUT)}<div class="fw"><${ueb()}>Frisur</${ueb()}><div class="chips wrap" role="group" aria-label="Frisur">${Object.entries(FRISUR).map(([k, n]) => chip('lk', `fr:${k}`, n, lk.fr === k)).join('')}</div></div>${farbwahl('haar', 'Haarfarbe', HAAR)}${farbwahl('auge', 'Augen', AUGE)}`;
+const lookBox = () => { lk ||= look(prefs().look); return `<div class="lkb"><div class="stage" id="lkst"><img src="thumbs/${farbe()}/p_${lk.g}.webp" alt="Vorschau deiner Tänzerin"></div><div id="lkw">${lookWahl()}</div></div>`; };
+const lookZeig = async () => { const b = $('#lkst'); if (!b) return; const { POSEN } = await import('./posen.js'); if (b.isConnected && await stage.show(b, KOPF(POSEN), { wer: kennung(lk) })) { stage.play(false); stage.zieh(kennung(lk)); } };
+const lookNeu = () => { abgleich($('#lkw'), lookWahl()); if (stage.box?.id === 'lkst') stage.zieh(kennung(lk)).catch(() => {}); };
+function lookNimm() { const alt = figur(); setPrefs({ look: { ...lk } }); lk = null; if (figur() !== alt || !eigen('_hero')) male(figur(), farbe()).then(() => { if (!flow.hidden && ob && ob.step > 1) drawFlow(''); }, () => {}); }
 const plan = (id) => get(id) || TEMPLATES.find((t) => t.id === id);
 const A = {
+  wfrag, wja: () => { const w = offen(); if (w) los(w.p, w); else close(); }, wnein: () => { const w = offen(); if (w) eintrag(w); vergiss(); soft(); if (w?.done.length) toast('Was du geschafft hast, steht im Verlauf'); },
+  losalt: () => { const w = wahl; wahl = null; if (w) los(w.p); }, losneu: () => { const w = wahl; wahl = null; if (w) { const { neu, weg, ...p } = w.q; los({ ...p, id: undefined }); } },
+  zwickt: () => open(`<div class="body"><div><h2>Was zwickt heute?</h2><p class="soft">Gilt nur für heute. Belastende Übungen werden getauscht oder fallen weg.</p></div><div class="chips wrap" style="padding:0">${Object.entries(STELLEN).map(([k, [n]]) => chip('zstelle', k, n, zw().includes(k))).join('')}</div><p class="soft sm">Bei starken, neuen oder bleibenden Schmerzen trainier nicht und lass es ärztlich abklären. Diese Auswahl ersetzt keine Untersuchung.</p><button class="btn full" data-a="close">Fertig</button></div>`, 'zwickt'),
+  zstelle: (k) => { const z = zw(); setPrefs({ zwickt: { t: +day(Date.now()), s: z.includes(k) ? z.filter((x) => x !== k) : [...z, k] } }); A.zwickt(); },
+  urteil: (v) => { v = +v; const o = R?.log && get(R.log); if (!o) return; put(R.log, { ...o, r: v }); setPrefs({ last: Math.min(1.5, Math.max(.6, Math.round(R.last * [.86, 1, 1.12][v + 1] * 100) / 100)) }); const u = $('.urteil', player); u.outerHTML = urteil(v); $(`[data-a=urteil][data-v="${v}"]`, player).focus({ preventScroll: true }); live($('#utext').textContent); },
+  halten: () => { const l = Math.round((faktor() - 1) * 100); open(`<div class="body"><h2>Haltezeiten</h2><p>${l ? `Dein Programm und automatische Pläne werden gerade ${Math.abs(l)} % ${l > 0 ? 'länger' : 'kürzer'} gehalten.` : 'Gerade gelten die normalen Zeiten.'} Das passt sich an, wenn du nach dem Training sagst, wie es war. Eigene Pläne bleiben, wie du sie eingestellt hast.</p>${l ? '<button class="btn o full" data-a="hnull">Auf normal zurücksetzen</button>' : ''}</div>`, 'halten'); }, hnull: () => { setPrefs({ last: 1 }); soft(); toast('Haltezeiten sind wieder normal'); },
+  figur: () => { lk = null; if (!prefs().look) setPrefs({ lkneu: 1 }); open(`<div class="body"><h2>Deine Tänzerin</h2>${lookBox()}<div class="acts kleb"><button class="btn o" data-a="close">Abbrechen</button><button class="btn" data-a="lkok">Übernehmen</button></div></div>`, 'figur'); lookZeig(); },
+  lkg: (g) => { lk = vorlage(g); lookNeu(); }, lk: (v) => { const [k, x] = v.split(':'); lk = look({ ...lk, [k]: x }); lookNeu(); },
+  lkok: async () => { lookNimm(); close(); await figurSicher(); toast('Deine Tänzerin ist bereit'); },
   bcopy: async () => { const t = backup(); try { await navigator.clipboard.writeText(t); toast('Sicherung kopiert. Jetzt in der anderen App einfügen.'); } catch { open(`<div class="body"><h2>Sicherung</h2><p class="soft">Markiere den ganzen Text und kopiere ihn.</p><textarea readonly aria-label="Sicherungstext">${esc(t)}</textarea></div>`, 'bk'); } },
-  bin: () => open('<div class="body"><h2>Sicherung einfügen</h2><p class="soft">Füge hier den kopierten Text ein. Vorhandene Pläne bleiben erhalten.</p><textarea id="btext" aria-label="Sicherungstext"></textarea><p id="berr" role="alert" style="color:var(--red)"></p><button class="btn full" data-a="bok">Übernehmen</button></div>', 'bk'),
-  bok: () => { try { const n = restore($('#btext').value, (e) => !!BY[e]); F = F0(); close(); render(true); toast(`Übernommen: ${n.plan} ${n.plan === 1 ? 'Plan' : 'Pläne'}, ${n.log} ${n.log === 1 ? 'Einheit' : 'Einheiten'}`); } catch { $('#berr').textContent = 'Das ist keine vollständige Sicherung. Kopiere sie noch einmal und füge den ganzen Text ein.'; } },
+  bin: () => open('<div class="body"><h2>Sicherung laden</h2><p class="soft">Vorhandene Pläne und Fotos bleiben erhalten.</p><label class="btn full">Datei auswählen<input type="file" id="bfile" class="vh" accept=".json,application/json"></label><p class="soft">Oder füge hier einen kopierten Text ein:</p><textarea id="btext" aria-label="Sicherungstext"></textarea><p id="berr" role="alert" style="color:var(--red)"></p><button class="btn full" data-a="bok">Übernehmen</button></div>', 'bk'),
+  bok: () => { try { const n = restore($('#btext').value, (e) => !!BY[e]); F = F0(); close(); paint(farbe()); figurSicher(); render(true); toast(`Übernommen: ${n.plan} ${n.plan === 1 ? 'Plan' : 'Pläne'}, ${n.log} ${n.log === 1 ? 'Einheit' : 'Einheiten'}`); } catch { $('#berr').textContent = 'Das ist keine vollständige Sicherung. Kopiere sie noch einmal und füge den ganzen Text ein.'; } },
   spin: () => { if (!stage.st) return; stage.st.yaw += 45; stage.st.view(); stage.frame(); }, hold: () => { stage.force = !stage.run; stage.play(!stage.run); holdBtn(); }, up: (v) => move(+v, -1), down: (v) => move(+v, 1),
   lvl: () => open(`<div class="body"><h2>Mein Level</h2>${levelOpts()}</div>`, 'lvl'), setlv: (v) => { setPrefs({ level: +v }); F = F0(); if (dlg.open) soft(); else render(true); toast(`Level: ${LEVELS[v]}. Übungen und Pläne sind angepasst.`); },
   tab: (v) => go({ tab: v, page: '' }), auto: () => { auto = null; go({ page: 'auto' }); }, aback: () => { auto = null; render(); },
@@ -393,10 +471,10 @@ const A = {
     flow.hidden = true; flow.innerHTML = ''; lock2(false); if (ok) { auto = a; render(); slide('push'); }
   },
   fsel: (v) => { const [k, x] = v.split(':'); if (Array.isArray(ob[k])) ob[k] = ob[k].includes(x) ? ob[k].filter((y) => y !== x) : [...ob[k], x]; else ob[k] = +x; drawFlow(''); },
-  fnext: () => { if (ob.step === 0 && prefs().jingle !== false) accord(); if (ob.step === STEPS.length - 1) return finishFlow(); ob.step++; drawFlow('in'); }, fback: () => { ob.step--; drawFlow('out'); },
+  fnext: () => { if (ob.step === 1) lookNimm(); if (ob.step === 0 && prefs().jingle !== false) accord(); if (ob.step === STEPS.length - 1) return finishFlow(); ob.step++; drawFlow('in'); }, fback: () => { if (ob.step === 1) lookNimm(); ob.step--; drawFlow('out'); },
   flater: () => { setPrefs({ onb: 1 }); closeFlow(); render(); }, fhome: () => { closeFlow(); render(); }, fstart: (v) => { closeFlow(); A.start(v); }, again: () => { ob = null; openFlow(1); },
   replay: () => { soft(); replay(prefs().jingle !== false); },
-  farbe: () => open(`<div class="body"><h2>Farbwelt</h2>${farben()}</div>`, 'farbe'), setfarbe: (v) => { setPrefs({ farbe: v }); paint(v); leiste(); render(true); soft(); toast(`Farbwelt: ${THEMES[v][0]}`); },
+  farbe: () => open(`<div class="body"><h2>Farbwelt</h2>${farben()}</div>`, 'farbe'), setfarbe: (v) => { setPrefs({ farbe: v }); paint(v); leiste(); if (figur() !== STANDARD) { close(); figurSicher(); return; } render(true); soft(); toast(`Farbwelt: ${THEMES[v][0]}`); },
   wgoal: () => open(`<div class="body"><h2>Wochenziel</h2><div class="picks">${[2, 3, 4, 5, 7].map((n) => pickRow('w', n, prefs().week === n, n === 7 ? 'Jeden Tag' : `${n} Einheiten`).replace('fsel', 'wset')).join('')}</div></div>`, 'week'), wset: (v) => { setPrefs({ week: +v.split(':')[1] }); soft(); },
   asave: () => { const id = newPlan(autoName(), auto.items, auto.rest); auto = null; go({ page: 'edit', id }); toast('Plan gespeichert'); }, astart: () => start({ n: autoName(), ...structuredClone(auto) }),
   dlog: (v) => { const p = del(v); render(true); toast('Eintrag gelöscht', () => { put(p.id, p); render(true); }); },
@@ -427,12 +505,15 @@ const boot = async (d) => {
   const t0 = performance.now(), klang = prefs().jingle !== false;
   paint(farbe()); if (d?.V) document.getElementById('splash')?.remove(); else sound(klang);
   if (d?.V) { V = d.V; F = { ...F0(), ...d.F }; auto = d.auto || null; }
+  altes(); if (figur() !== STANDARD) await Promise.race([lade(figur(), farbe()).catch(() => false), new Promise((r) => setTimeout(r, 1500))]);
   neueErfolge(prefs().week); if (V.page === 'fotos') X.ladFotos();
   render(); if (d?.neu) { scrollTo(0, d.y || 0); toast('Tendu ist auf dem neuesten Stand'); }
   connect(() => { paint(farbe()); if (ob?.step === 0 && !moved && prefs().onb) closeFlow(); if (flow.hidden && player.hidden && !dlg.open && !drag && !/^(pname|q|arange|lq|mvol)$/.test(document.activeElement?.id)) render(true); });
   if (window.claude && !prefs().onb) for (let i = 0; i < 25 && !status.cloud; i++) await new Promise((r) => setTimeout(r, 100)); // erst schauen, ob im Konto schon etwas liegt
   if (d?.ob) { ob = d.ob; openFlow(); } else if (!prefs().onb) openFlow();
   await off(LEN - (performance.now() - t0)); setTimeout(() => player.hidden && leiste(), 700);
+  if (figur() !== STANDARD && !eigen('_tanz') && flow.hidden) await figurSicher();
+  if (prefs().onb && flow.hidden && player.hidden && !dlg.open && offen()) wfrag();
   new Image().src = pic('_tanz');
   setTimeout(() => stage.load().catch(() => {}), 1200);
 };

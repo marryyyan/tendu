@@ -1,6 +1,8 @@
 // 3D-Tänzerin: Posen werden als Weltrichtungen beschrieben (siehe exercises.js) und hier auf das Skelett gerechnet.
 // Achsen: y = oben, z = Blickrichtung der Tänzerin, x = ihre linke Seite. Einheit: Meter.
 import * as T from './vendor/three.module.min.js';
+import { aus, farben } from './look.js';
+import { GLSL_V, GLSL_F, uniforms, knoten } from './personen.js';
 const V = (a) => new T.Vector3(a[0], a[1], a[2]);
 const Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -42,44 +44,45 @@ export function normalize(p) {
   return s;
 }
 
-export async function loadBody(base = './') {
-  const meta = await fetch(base + 'body.json').then((r) => r.json()), bin = Uint8Array.from(atob(meta.b64), (c) => c.charCodeAt(0)).buffer;
-  const { n, t } = meta, g = new T.BufferGeometry();
-  const q = new Int16Array(bin, 0, n * 3), pos = new Float32Array(n * 3);
+const roh = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer, MORPH = ['dome', 'anmutL', 'anmutR', 'griffL', 'griffR'];
+let netz; const koerper = {}; // Netz und Körper nur einmal laden
+export async function loadBody(base = './', kennung = '') { // Körper mit den Farben und der Frisur der Auswahl (look.js)
+  const l = aus(kennung), b = await (koerper[l.g] ||= laden(base, l.g).catch((e) => { delete koerper[l.g]; throw e; }));
+  return { ...b, frisur: l.fr, person: farben(l) };
+}
+async function laden(base, id) {
+  const hol = (f) => fetch(base + f).then((r) => r.json());
+  const [meta, fig] = await Promise.all([netz ||= hol('body.json').catch((e) => { netz = null; throw e; }), hol(`figuren/${id}.json`)]), bin = roh(meta.b64), fb = roh(fig.b64);
+  const { n, t } = meta, h = fig.h, pos = new Float32Array(n * 3), q = new Int16Array(fb, 0, n * 3);
   for (let i = 0; i < n * 3; i++) pos[i] = q[i] / 19000;
-  let o = n * 6;
-  const mk = new Int8Array(bin, o, n * 3); o += n * 3;
-  const c8 = new Uint8Array(bin, o, n * 3); o += n * 3;
-  const si = new Uint8Array(bin, o, n * 4); o += n * 4;
-  const sw = new Uint8Array(bin, o, n * 4); o += n * 4; o += o % 2;
-  const col = new Float32Array(n * 3), c = new T.Color();
-  for (let i = 0; i < n; i++) { c.setRGB(c8[i * 3] / 255, c8[i * 3 + 1] / 255, c8[i * 3 + 2] / 255, T.SRGBColorSpace); c.toArray(col, i * 3); }
-  g.setAttribute('position', new T.BufferAttribute(pos, 3));
-  g.setAttribute('color', new T.BufferAttribute(col, 3));
-  g.setAttribute('mask', new T.BufferAttribute(mk, 3, true));
-  g.setAttribute('skinIndex', new T.BufferAttribute(si, 4));
-  g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4, true));
-  g.setIndex(new T.BufferAttribute(new Uint16Array(bin, o, t * 3), 1));
-  g.computeVertexNormals();
-  // Formziel "dome": das Längsgewölbe hebt sich, Ferse und Ballen bleiben am Boden
-  const dome = new Float32Array(n * 3), fz = (s, k) => meta.joints[k + s][2];
+  const si = new Uint8Array(bin, 0, n * 4), sw = new Uint8Array(bin, n * 4, n * 4), gl = new Uint8Array(bin, n * 8, n * 4), ix = new Uint16Array(bin, n * 12, t * 3);
+  const g = new T.BufferGeometry(); g.setIndex(new T.BufferAttribute(ix, 1));
+  g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('glied', new T.BufferAttribute(gl, 4, true));
+  g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4, true)); g.computeVertexNormals();
+  const D = Object.fromEntries(MORPH.map((k) => [k, new Float32Array(n * 3)]));
+  // „dome“: das Längsgewölbe hebt sich, Ferse und Ballen bleiben am Boden
+  const fz = (s, k) => fig.joints[k + s][2];
   for (let i = 0; i < n; i++) {
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (y > .11) continue;
     const s = x > 0 ? 'L' : 'R', a = fz(s, 'foot') - .015, b = fz(s, 'toes') - .005, t = (z - a) / (b - a);
-    if (t > 0 && t < 1) dome[i * 3 + 1] = .017 * Math.sin(Math.PI * t) ** 1.5 * (1 - y / .11);
-    if (z > a) dome[i * 3 + 2] = -.012 * Math.min(1, (z - a) / (b - a)) * (1 - y / .11);
+    if (t > 0 && t < 1) D.dome[i * 3 + 1] = .017 * Math.sin(Math.PI * t) ** 1.5 * (1 - y / .11);
+    if (z > a) D.dome[i * 3 + 2] = -.012 * Math.min(1, (z - a) / (b - a)) * (1 - y / .11);
   }
-  g.morphAttributes.position = [new T.BufferAttribute(dome, 3)]; g.morphTargetsRelative = true;
-  const J = {}; for (const k in meta.joints) J[k] = V(meta.joints[k]);
+  // Hände: „anmut“ für die Ballett-Hand, „griff“ zum Festhalten
+  let o = n * 6; const hv = new Uint16Array(fb, o, h); o += h * 2; const an = new Int16Array(fb, o, h * 3), gr = new Int16Array(fb, o + h * 6, h * 3);
+  hv.forEach((v, i) => { const s = pos[v * 3] > 0 ? 'L' : 'R'; for (const k of [0, 1, 2]) { D['anmut' + s][v * 3 + k] = an[i * 3 + k] / 19000; D['griff' + s][v * 3 + k] = gr[i * 3 + k] / 19000; } });
+  const N = g.attributes.normal.array, mn = MORPH.map((k) => { const q = new T.BufferGeometry(); q.setIndex(g.index); q.setAttribute('position', new T.BufferAttribute(pos.map((x, i) => x + D[k][i]), 3)); q.computeVertexNormals(); return new T.BufferAttribute(q.attributes.normal.array.map((x, i) => x - N[i]), 3); });
+  g.morphAttributes.position = MORPH.map((k) => new T.BufferAttribute(D[k], 3)); g.morphAttributes.normal = mn; g.morphTargetsRelative = true;
+  const J = {}; for (const k in fig.joints) J[k] = V(fig.joints[k]);
   J.root = J.thighAL.clone().add(J.thighAR).multiplyScalar(.5);
-  return { g, J, bones: meta.bones, pos, si, sw, n };
+  return { id, g, J, bones: meta.bones, pos, si, sw, n, mass: fig.mass };
 }
 
 // Farben der Figur je Farbwelt: Trikot, Schuhe, Haare, Geräte, Matte, Wand, Band, Schatten
 const LOOK = {
-  lavendel: { trikot: '#4f2796', schuh: '#ff7a2f', haar: '#2b1712', geraet: '#6d4aa8', matte: '#ded2f2', wand: '#ddd3ee', band: '#ff7a2f', schatten: '#2a1650' },
-  satin: { trikot: '#8a1f4b', schuh: '#ef9aa8', haar: '#2b1712', geraet: '#a8446a', matte: '#f6cdd4', wand: '#f1d3d8', band: '#d94f70', schatten: '#5a1230' },
-  schwanensee: { trikot: '#1f3578', schuh: '#8db4ec', haar: '#2b1712', geraet: '#4668ad', matte: '#c6d8f2', wand: '#cfdcf0', band: '#3f73c8', schatten: '#14224d' } };
+  lavendel: { trikot: '#4f2796', schuh: '#ff7a2f', geraet: '#6d4aa8', matte: '#ded2f2', wand: '#ddd3ee', band: '#ff7a2f', schatten: '#2a1650' },
+  satin: { trikot: '#8a1f4b', schuh: '#ef9aa8', geraet: '#a8446a', matte: '#f6cdd4', wand: '#f1d3d8', band: '#d94f70', schatten: '#5a1230' },
+  schwanensee: { trikot: '#1f3578', schuh: '#8db4ec', geraet: '#4668ad', matte: '#c6d8f2', wand: '#cfdcf0', band: '#3f73c8', schatten: '#14224d' } };
 let look = LOOK.lavendel;
 
 export class Dancer {
@@ -88,20 +91,16 @@ export class Dancer {
     this.Q = {}; this.P = {};
     this.list = this.bones.map((b) => { const o = new T.Bone(); o.name = b; return o; });
     const inv = this.bones.map((b) => new T.Matrix4().makeTranslation(-this.J[b].x, -this.J[b].y, -this.J[b].z));
-    this.mesh = new T.SkinnedMesh(this.g, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: .62, sheen: .5, sheenRoughness: .5, sheenColor: new T.Color('#ffd9d0') }));
-    this.stoff = { uTrikot: { value: new T.Color(look.trikot) }, uSchuh: { value: new T.Color(look.schuh) }, uHaar: { value: new T.Color(look.haar) } };
-    // Stoffkanten gestochen scharf: Abstandsmasken statt Farbverlauf
-    this.mesh.material.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.stoff);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mask; varying vec3 vMask;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMask = mask;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMask; uniform vec3 uTrikot, uSchuh, uHaar;').replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 w = fwidth(vMask) + .004, k = smoothstep(-w, w, vMask);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uSchuh, k.z);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uHaar, k.y);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uTrikot, k.x);`);
+    this.mesh = new T.SkinnedMesh(this.g, new T.MeshPhysicalMaterial({ roughness: .62, sheen: .5, sheenRoughness: .5, sheenColor: new T.Color('#ffd9d0') }));
+    this.stoff = uniforms(this);
+    this.mesh.material.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.stoff); // Farben je Bildpunkt aus der Ruhelage: Kanten bleiben in jeder Größe scharf
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + GLSL_V).replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = position; vGl = glied;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + GLSL_F).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = farbeVon(vR);');
     };
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.mesh.bind(new T.Skeleton(this.list, inv), new T.Matrix4());
     this.group = new T.Group(); this.group.add(this.mesh, ...this.list);
+    this.gummi = mat('#fff', .8); this.list[this.bones.indexOf('head')].add(knoten(this, this.gummi));
     const J = this.J;
     for (const s of 'LR') {
       const up = J['foreA' + s].clone().sub(J['armA' + s]), fo = J['hand' + s].clone().sub(J['foreA' + s]);
@@ -197,7 +196,8 @@ export class Dancer {
     Q['foreA' + s] = carry.clone().slerp(swing, .15);
     const ax = new T.Vector3().crossVectors(r.hd, r.palm).normalize().applyQuaternion(hq);
     const flat = A.p && A.d && A.p[1] === -1 && Math.abs(A.d[1]) < .15;
-    const curl = (A.curl ?? (flat ? -13 : 0)) * Math.PI / 180;
+    const c = A.curl ?? 0, griff = flat ? 0 : clamp(c / 55, 0, 1), curl = (flat && A.curl === undefined ? -13 : c * .5) * Math.PI / 180, mi = this.mesh.morphTargetInfluences, k = s === 'L' ? 1 : 2;
+    mi[k] = flat ? 0 : 1 - griff; mi[k + 2] = griff;
     this.child('fing' + s, 'hand' + s); Q['fing' + s] = new T.Quaternion().setFromAxisAngle(ax, curl).multiply(hq);
     this.child('thumb' + s, 'hand' + s); Q['thumb' + s] = new T.Quaternion().setFromAxisAngle(ax, curl * .4).multiply(hq);
   }
@@ -221,6 +221,7 @@ export class Dancer {
       }
       if (ok) { box.expandByPoint(v.set(a, b, c)); if (pts) pts.push(v.clone()); }
     }
+    if (this.knoten && !bonesOnly && P.head) { for (const { c, r } of this.knoten) for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, -1]]) { v.set(...d).multiplyScalar(r).add(c).sub(J.head).applyQuaternion(Q.head).add(P.head); box.expandByPoint(v); if (pts) pts.push(v.clone()); } }
     return box;
   }
   pose(p) {
@@ -288,9 +289,12 @@ export class Stage {
     this.props = new T.Group(); this.scene.add(this.props); this.band = null;
     this.yaw = 0; this.pitch = 0; this.canvas = canvas;
   }
+  person(body) { // andere Tänzerin, gleiche Bühne
+    this.scene.remove(this.d.group); this.d.g.dispose(); this.d.mesh.material.dispose(); this.d = new Dancer(body); this.scene.add(this.d.group); const y = this.yaw; if (this.ex) { this.set(this.ex); this.yaw = y; this.view(); }
+  }
   tint(k) { // Figur und Geräte in den Farben der Farbwelt
     look = LOOK[k] || LOOK.lavendel; const s = this.d.stoff;
-    s.uTrikot.value.set(look.trikot); s.uSchuh.value.set(look.schuh); s.uHaar.value.set(look.haar); this.fl.material.color.set(look.schatten); this.bm?.color.set(look.band);
+    s.uTrikot.value.set(look.trikot); s.uSchuh.value.set(look.schuh); this.d.gummi.color.set(look.trikot); this.fl.material.color.set(look.schatten); this.bm?.color.set(look.band);
   }
   set(ex) { // ex: {pose, from, props, cam:[az,el], band}
     this.tint(document.documentElement.dataset.farbe);
@@ -315,6 +319,7 @@ export class Stage {
       D = clamp(D * Math.max((R - L) / 2 / tx, (U - B) / 2 / ty), 1, 14);
     }
     this.cam.position.copy(eye).addScaledVector(dir, D * (this.ex.zoom || 1.1));
+    if (this.ex.focus === 'kopf') { const P = this.d.P.head; this.cam.position.set(P.x + dir.x * 1.2, P.y + .03 + dir.y * 1.2, P.z + dir.z * 1.2); this.cam.lookAt(P.x, P.y + .045, P.z); }
     const l = (o, dx, dy, dz) => { o.position.copy(c).addScaledVector(x, dx).addScaledVector(dir, dz); o.position.y = c.y + dy; o.target.position.copy(c); };
     l(this.key, -2, 3.4, 2); l(this.rim, 2.4, 1.6, -2.2);
   }

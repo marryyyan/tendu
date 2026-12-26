@@ -24,17 +24,17 @@ export const PROGRAMS = {
 const WOCHE = [0, 3, 1, null, 2, 3, null]; // Training, kurz, Training, Ruhe, Training, kurz, Ruhe
 const STEIG = [.65, .8, .75, .9, .85, 1, .95, 1.1];
 /** Tag d (ab 0): null = Ruhetag, sonst { n, items, rest } */
-export function tag(id, d) {
+export function tag(id, d, f = 1) { // f: Anpassung aus den Bewertungen nach dem Training
   const p = PROGRAMS[id], wk = Math.floor(d / 7), s = WOCHE[d % 7]; if (s === null) return null;
-  return { n: p.tage[s], rest: 8, items: p.b[Math.floor(wk / 2)][s].map((e) => { const x = BY[e]; return item(e, x.ty === 't' ? Math.max(15, Math.round(x.v * STEIG[wk] / 5) * 5) : Math.max(4, Math.round(x.v * STEIG[wk]))); }) };
+  return { n: p.tage[s], rest: 8, items: p.b[Math.floor(wk / 2)][s].map((e) => { const x = BY[e]; return item(e, x.ty === 't' ? Math.max(15, Math.round(x.v * STEIG[wk] * f / 5) * 5) : Math.max(4, Math.round(x.v * STEIG[wk] * f))); }) };
 }
 export const total = (id) => PROGRAMS[id].weeks * 7;
 const mid = (t) => { const x = new Date(t); x.setHours(0, 0, 0, 0); return x; };
 /** Wo steht das Programm? d = heutiger Tag, heute = schon erledigt. Ein Ruhetag vergeht von allein. */
-export function stand(st, now = Date.now()) {
+export function stand(st, f = 1, now = Date.now()) {
   if (!st || !PROGRAMS[st.p]) return null;
   let d = st.n; const max = total(st.p), diff = st.t ? Math.round((mid(now) - mid(st.t)) / 864e5) : 99;
   if (d < max && diff >= 2 && !tag(st.p, d)) d++;
   if (d === max - 1 && !tag(st.p, d)) d = max; // auf den letzten Ruhetag muss niemand warten
-  return { d, max, fertig: d >= max, heute: diff === 0, tag: d < max ? tag(st.p, d) : null };
+  return { d, max, fertig: d >= max, heute: diff === 0, tag: d < max ? tag(st.p, d, f) : null };
 }

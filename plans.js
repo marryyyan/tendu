@@ -27,10 +27,10 @@ const ORDER = { warm: 0, aktiv: 1, dehn: 2, cool: 3 };
 export function generate(o, rnd = Math.random) {
   const total = o.min * 60, rest = o.min <= 10 ? 5 : 8;
   const share = { ...SHARE }; if (!o.kraft) { share.dehn += share.aktiv; share.aktiv = 0; }
-  const ok = (e) => e.lv <= o.lv && e.eq.every((q) => o.eq.includes(q)) && (o.kraft || e.ph !== 'aktiv');
+  const ok = (e) => !o.ohne?.(e.id) && e.lv <= o.lv && e.eq.every((q) => o.eq.includes(q)) && (o.kraft || e.ph !== 'aktiv');
   const hit = (e) => !o.goals.length || e.z.some((z) => o.goals.includes(z));
   const used = new Set(), mus = {}, items = [];
-  const val = (e) => (e.ty === 't' ? round5(e.v * o.hold * (o.lv ? 1 : .8)) : e.v);
+  const val = (e) => (e.ty === 't' ? round5(e.v * o.hold * (o.last || 1) * (o.lv ? 1 : .8)) : e.v);
   const pick = (ph, budget) => {
     let t = 0;
     for (;;) {
@@ -64,7 +64,7 @@ export function generate(o, rnd = Math.random) {
 /** andere Übung derselben Phase für Position i */
 export function swap(plan, i, o, rnd = Math.random) {
   const cur = BY[plan.items[i].e], has = new Set(plan.items.map((x) => x.e));
-  const c = EX.filter((e) => e.ph === cur.ph && !has.has(e.id) && e.lv <= o.lv && e.eq.every((q) => o.eq.includes(q)));
+  const c = EX.filter((e) => e.ph === cur.ph && !has.has(e.id) && !o.ohne?.(e.id) && e.lv <= o.lv && e.eq.every((q) => o.eq.includes(q)));
   if (!c.length) return false;
   const best = c.filter((e) => e.m.some((m) => cur.m.includes(m))), l = best.length ? best : c, e = l[Math.floor(rnd() * l.length)];
   plan.items[i] = item(e.id); return true;
