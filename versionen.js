@@ -1,0 +1,10 @@
+// Steht ganz unten in den Einstellungen. Bei jeder Veröffentlichung oben eine Version ergänzen: Nummer, Datum, was neu ist.
+export const VERSIONEN = [
+  ['1.6', '2026-12-27', ['Versionsübersicht in den Einstellungen', 'Kein Hinweis mehr nach einer Aktualisierung', 'Startlogo baut sich als eine Form auf', 'Heute: kurze Einheiten, Übung und Wort des Tages', 'Play-Knopf in der Mitte der Leiste', 'Ton auch bei stummgeschaltetem Handy']],
+  ['1.5', '2026-12-27', ['Leiste unten lässt sich mit dem Finger ziehen', 'Klarere Ordnung auf allen Seiten', 'Pläne und Übungen zusammen unter „Training“']],
+  ['1.4', '2026-12-26', ['Eigene Tänzerin gestalten', 'Training fortsetzen und danach bewerten', 'Rücksicht nehmen, wenn etwas zwickt', 'Drei Musikstimmungen und Monatsrückblick', 'Sicherung mit Fotos']],
+  ['1.3', '2026-12-26', ['Programme über mehrere Wochen', 'Beweglichkeit messen und Fotovergleich', 'Meilensteine, Klaviermusik, Lexikon und Quiz']],
+  ['1.2', '2026-12-26', ['Automatische Aktualisierung', 'Kleidung und Geräte passend zur Farbwelt']],
+  ['1.1', '2026-12-26', ['Neues Logo und drei Farbwelten', 'Startanimation mit Ton']],
+  ['1.0', '2026-12-26', ['Übungen in 3D, eigene und automatische Pläne', 'Trainingsmodus mit Timer, läuft auch offline']],
+];

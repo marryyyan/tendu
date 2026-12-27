@@ -227,3 +227,4 @@ dialog .body>div:first-child>h2+p{padding-right:56px}.acts .btn{padding-inline:1
 #lkst{box-shadow:0 6px 12px 10px var(--bg)}
 .sec .erf{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.sec .erf :is(b,small){hyphens:auto;overflow-wrap:anywhere}
 .sec .erf img{width:min(100%,96px);height:auto;aspect-ratio:1}
+.ver ul{margin:8px 0 0;padding:0 0 0 18px;display:grid;gap:4px;font-size:.9375rem;line-height:1.4}.ver li::marker{color:var(--soft)}.vneu{padding:14px 0 16px}.ver summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;border-top:1px solid var(--line);font-weight:600;cursor:pointer;list-style:none}.ver summary::-webkit-details-marker{display:none}.ver summary svg{width:20px;height:20px;color:var(--soft);transition:transform .25s}.ver details[open] summary svg{transform:rotate(90deg)}.valt{padding:12px 0 16px;border-top:1px solid var(--line)}

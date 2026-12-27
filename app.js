@@ -536,7 +536,7 @@ const boot = async (d) => {
   if (d?.V) { V = d.V; F = { ...F0(), ...d.F }; auto = d.auto || null; }
   altes(); if (figur() !== STANDARD) await Promise.race([lade(figur(), farbe()).catch(() => false), new Promise((r) => setTimeout(r, 1500))]);
   neueErfolge(prefs().week); if (V.page === 'fotos') X.ladFotos();
-  render(); if (d?.neu) { scrollTo(0, d.y || 0); toast('Tendu ist auf dem neuesten Stand'); }
+  render(); if (d?.neu) scrollTo(0, d.y || 0);
   connect(() => { paint(farbe()); if (ob?.step === 0 && !moved && prefs().onb) closeFlow(); if (flow.hidden && player.hidden && !dlg.open && !drag && !/^(pname|q|arange|lq|mvol)$/.test(document.activeElement?.id)) render(true); });
   if (window.claude && !prefs().onb) for (let i = 0; i < 25 && !status.cloud; i++) await new Promise((r) => setTimeout(r, 100)); // erst schauen, ob im Konto schon etwas liegt
   if (d?.ob) { ob = d.ob; openFlow(); } else if (!prefs().onb) openFlow();

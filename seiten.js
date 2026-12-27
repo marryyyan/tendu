@@ -1,6 +1,7 @@
 // Weitere Seiten: Einstellungen, Programm, Wissen (Lexikon, Quiz, erste Stunde), Messen, Fotos, Meilensteine
 import { laut, ruhe } from './ton.js';
 import { BY, EX, LEVELS, EQUIP } from './exercises.js';
+import { VERSIONEN } from './versionen.js';
 import { planTime } from './plans.js';
 import { list, get, put, del, uid, status } from './store.js';
 import { I, T } from './icons.js';
@@ -54,7 +55,9 @@ export function seiten(H) {
   <section><h2 class="gh">Ton im Training</h2>${toene()}<p class="soft sm hint">Auch im Training über das Lautsprecher-Symbol erreichbar. Der Ton kommt auch, wenn dein Handy stumm geschaltet ist. Musik aus anderen Apps pausiert dann.</p></section>
   <section><h2 class="gh">Aussehen und Start</h2><div class="group">${zeile('figur', 'person', 'Tänzerin', beschreibung(aus(H.figur())))}${zeile('farbe', 'farbe', 'Farbwelt', THEMES[H.farbe()][0])}${zeile('replay', 'start', 'Startanimation abspielen')}</div><div class="sw" style="margin-top:10px">${schalter('jingle', 'glocke', 'Ton beim Öffnen', 'Manche iPhones spielen ihn erst, wenn du tippst', p.jingle !== false)}</div></section>
   <section><h2 class="gh">Deine Daten</h2><div class="group">${zeile('bdatei', 'datei', 'Sicherung speichern', 'Eine Datei mit allem, auch den Fotos')}${zeile('bin', 'dateirein', 'Sicherung laden')}${zeile('bcopy', 'raus', 'Sicherung als Text kopieren', 'Ohne Fotos')}${zeile('fweg', 'bin', 'Alle Vergleichsfotos löschen')}</div><p class="soft sm hint">${status.cloud ? 'Pläne und Verlauf sind privat in deinem Konto gesichert. Fotos bleiben auf diesem Gerät.' : status.local ? 'Alles liegt nur auf diesem Gerät. Speichere ab und zu eine Sicherung, zum Beispiel in „Dateien“.' : 'Dieser Browser erlaubt kein Speichern. Alles geht beim Schließen verloren.'}${H.offline() ? ' Die App ist offline bereit.' : ''}</p></section>
-  <section><h2 class="gh">Über Tendu</h2><div class="group"><div class="opt st">${T('info')}<span>${EX.length} Übungen, ${LEX.length} Ballettwörter<small>Aktualisiert sich von selbst</small></span></div></div><p class="soft sm hint">Die Tänzerinnen basieren auf MakeHuman, die Schriften sind Unbounded und Figtree, die Icons kommen von Lucide. Tendu ersetzt keine ärztliche Beratung. Bei Schmerzen hör auf.</p></section></div>`; };
+  <section><h2 class="gh">Über Tendu</h2><div class="group"><div class="opt st">${T('info')}<span>${EX.length} Übungen, ${LEX.length} Ballettwörter<small>Aktualisiert sich von selbst</small></span></div></div><p class="soft sm hint">Die Tänzerinnen basieren auf MakeHuman, die Schriften sind Unbounded und Figtree, die Icons kommen von Lucide. Tendu ersetzt keine ärztliche Beratung. Bei Schmerzen hör auf.</p></section>
+  <section class="ver"><h2 class="gh">Version</h2><div class="group"><div class="vneu"><h3>Tendu ${VERSIONEN[0][0]}</h3><p class="soft sm">${verDatum(VERSIONEN[0][1])}</p>${verListe(VERSIONEN[0][2])}</div><details><summary><span>Frühere Versionen</span>${I('chev')}</summary>${VERSIONEN.slice(1).map(([n, d, l]) => `<div class="valt"><h3>Tendu ${n}</h3><p class="soft sm">${verDatum(d)}</p>${verListe(l)}</div>`).join('')}</details></div></section></div>`; };
+  const verDatum = (d) => new Date(`${d}T12:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }), verListe = (l) => `<ul>${l.map((x) => `<li>${x}</li>`).join('')}</ul>`;
 
   // ---------- Programm ----------
   const st = () => get('prog'), tagName = (d) => `Woche ${Math.floor(d / 7) + 1}, Tag ${d % 7 + 1}`;
