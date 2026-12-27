@@ -1,5 +1,6 @@
 // Steht ganz unten in den Einstellungen. Bei jeder Veröffentlichung oben eine Version ergänzen: Nummer, Datum, was neu ist.
 export const VERSIONEN = [
+  ['2.2.2', '2026-12-27', ['Schwarz-Weiß ist jetzt die Standardfarbe, auch beim App-Symbol']],
   ['2.2.1', '2026-12-27', ['In Schwarz-Weiß trägt die Tänzerin jetzt Schwarz und Anthrazit mit rosa Schuhen', 'Farbwelten heißen einfach nach ihrer Farbe']],
   ['2.2', '2026-12-27', ['Neue Farbwelt „Odile“ in Schwarz und Weiß mit Akzenten in Rosa']],
   ['2.1', '2026-12-27', ['Alle Übungen nachgemessen: Hände und Füße liegen auf, statt im Boden zu verschwinden', 'Haltungen berichtigt, zum Beispiel Abrollen, Frosch, Happy Baby und Wadendehnung', 'Zu jeder Übung findest du Videos mit echten Menschen', 'Trainingsort wählbar: Im Gym oder zuhause, mit eigenen Hilfsmitteln und Einheiten', 'Karten federn nur noch, wenn du sie wirklich antippst']],

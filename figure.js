@@ -88,7 +88,7 @@ const LOOK = {
   satin: { trikot: '#8a1f4b', schuh: '#ef9aa8', geraet: '#a8446a', matte: '#f6cdd4', wand: '#f1d3d8', band: '#d94f70', schatten: '#5a1230' },
   schwanensee: { trikot: '#1f3578', schuh: '#8db4ec', geraet: '#4668ad', matte: '#c6d8f2', wand: '#cfdcf0', band: '#3f73c8', schatten: '#14224d' },
   odile: { trikot: '#1b1a1b', bein: '#504c50', schuh: '#f58ab1', geraet: '#3a383a', matte: '#fafafa', wand: '#d6d4d5', band: '#ee4f8b', schatten: '#1b1a1b' } };
-let look = LOOK.lavendel;
+let look = LOOK.odile;
 
 export class Dancer {
   constructor(body) {
@@ -327,7 +327,7 @@ export class Stage {
     this.scene.remove(this.d.group); this.d.g.dispose(); this.d.mesh.material.dispose(); this.d = new Dancer(body); this.scene.add(this.d.group); const y = this.yaw; if (this.ex) { this.set(this.ex); this.yaw = y; this.view(); }
   }
   tint(k) { // Figur und Geräte in den Farben der Farbwelt
-    look = LOOK[k] || LOOK.lavendel; const s = this.d.stoff;
+    look = LOOK[k] || LOOK.odile; const s = this.d.stoff;
     s.uTrikot.value.set(look.trikot); s.uSchuh.value.set(look.schuh); const z = this.d.beinStd ||= s.uBein.value.clone(); if (look.bein) s.uBein.value.set(look.bein); else s.uBein.value.copy(z); this.d.gummi.color.set(look.trikot); this.fl.material.color.set(look.schatten); this.bm?.color.set(look.band);
   }
   set(ex) { // ex: {pose, from, props, cam:[az,el], band}

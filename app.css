@@ -5,7 +5,7 @@
 --onwine:#fff;--act:light-dark(var(--wine),var(--pale));--onact:light-dark(#fff,var(--dark));
 --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);
 --disp:Unbounded,system-ui,sans-serif}
-/* Farbwelten: Lavendel (Standard), Satin, Schwanensee, Odile */
+/* Farbwelten: Odile (Standard, Schwarz-Weiß), Lavendel, Satin (Rosé), Schwanensee (Blau) */
 :root{--wine:#3b1a78;--pale:#dccfff;--dark:#170a33;--dcard:#25124c;--pop:#ff7a2f;--bg:light-dark(#fff,#170a33);--ink:light-dark(#24104f,#f1eaff);--soft:light-dark(#5d4a86,#b9a6e0);--pink:light-dark(#f3eeff,#2f1c5c);--field:light-dark(#e6dcff,#a893d8);--card:light-dark(#fff,#25124c);--line:light-dark(#d9cdf5,#43307a);--edge:light-dark(#8670b8,#8d78c0);--red:light-dark(#b04208,#ff9a5c)}
 :root[data-farbe=satin]{--wine:#6a1436;--pale:#f8c9d1;--dark:#210912;--dcard:#341220;--pop:#d94f70;--bg:light-dark(#fff,#210912);--ink:light-dark(#3a0a1b,#ffe9e6);--soft:light-dark(#7d4a57,#d3a3aa);--pink:light-dark(#fcedef,#4d1a2a);--field:light-dark(#f8d9dd,#c78f96);--card:light-dark(#fff,#341220);--line:light-dark(#edcfd0,#54263a);--edge:light-dark(#a56b78,#a86f80);--red:light-dark(#b8234a,#ff8298)}
 :root[data-farbe=schwanensee]{--wine:#14224d;--pale:#cfdff8;--dark:#0a1230;--dcard:#152149;--pop:#5b86cf;--bg:light-dark(#fff,#0a1230);--ink:light-dark(#0f1a3d,#e8effa);--soft:light-dark(#465577,#a9b9d8);--pink:light-dark(#eff4fc,#1c2b58);--field:light-dark(#d9e5f7,#93acd8);--card:light-dark(#fff,#152149);--line:light-dark(#cbd8ee,#2f4175);--edge:light-dark(#6f84ad,#7388b5);--red:light-dark(#2a5db0,#8fb8ff)}
