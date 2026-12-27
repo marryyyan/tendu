@@ -8,6 +8,7 @@ import { musik } from './musik.js';
 import { PROGRAMS } from './programm.js';
 import { abgleich } from './abgleich.js';
 import { loader, gestures } from './flow.js';
+import { laut, wach, ruhe } from './ton.js';
 import { tabbar } from './tabbar.js';
 import { autoUpdate, restored } from './update.js';
 import { GESICHT, HAUT, HAAR, AUGE, FRISUR, look, kennung, vorlage, STANDARD } from './look.js';
@@ -35,14 +36,14 @@ const fav = () => new Set(prefs().fav);
 // ---------- Zustand ----------
 const F0 = () => ({ q: '', z: '', m: [], lv: [], eq: [], ty: '', g: '', fav: false, mine: level() !== null });
 let V = { tab: 'training', page: '', id: '' }, F = F0(), auto = null, pickTo = null, sheet = '';
-const TABS = { training: ['Heute', 'heute'], uebungen: ['Training', 'schwer'], wissen: ['Wissen', 'wissen'], verlauf: ['Fortschritt', 'stat'] };
+const TABS = { training: ['Heute', 'haus'], uebungen: ['Training', 'schwer'], wissen: ['Wissen', 'wissen'], verlauf: ['Fortschritt', 'stat'] };
 const toastEl = $('#toast'), main = $('#main'), dlg = $('#sheet');
 
 let gezeigt = '', leisteUnten = null;
 function render(keep) {
   const y = scrollY;
   $('#nav').hidden = !!V.page;
-  const nav = $('#nav'); leisteUnten ||= tabbar(nav, Object.entries(TABS).map(([k, [n, i]]) => [k, n, I(i)]), (v) => { last = { a: 'tab', v, x: '' }; moved = true; A.tab(v); });
+  const nav = $('#nav'); leisteUnten ||= tabbar(nav, Object.entries(TABS).map(([k, [n, i]]) => [k, n, I(i)]), (v) => { last = { a: 'tab', v, x: '' }; moved = true; A.tab(v); }, `<button class="mitte" data-a="play" aria-label="Training starten">${I('play', 'voll')}</button>`);
   leisteUnten.zeig(Object.keys(TABS).indexOf(V.tab)); nav.classList.remove('min');
   nav.querySelectorAll('[data-a=tab]').forEach((b) => { if (b.dataset.v === V.tab && !V.page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const wo = V.page ? V.page + V.id + !!auto : V.tab + (V.seg || ''), html = V.page === 'einheiten' ? alleEinheiten() : X.pages[V.page] ? X.pages[V.page]() : V.tab === 'wissen' && !V.page ? X.wissen() : V.page === 'edit' ? edit() : V.page === 'auto' ? autoPage() : V.page === 'pick' ? library(true) : V.tab === 'uebungen' ? training() : V.tab === 'verlauf' ? history() : home();
@@ -311,7 +312,7 @@ const stage = {
 const player = $('#player'); let R = null, ac = null, lock = null;
 function tone(f, d = .16, g = .25, at = 0) { if (!ac || !prefs().sound) return; const t = ac.currentTime + at, o = ac.createOscillator(), v = ac.createGain(); o.frequency.value = f; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .012); v.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + d + .05); }
 const buzz = (p) => { try { navigator.vibrate?.(p); } catch { /* nicht verfügbar */ } };
-const say = (t) => { if (!prefs().voice || !window.speechSynthesis) return; try { musik.leise(3.5); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; speechSynthesis.speak(u); } catch { /* nicht verfügbar */ } };
+const say = (t) => { if (!prefs().voice || !window.speechSynthesis) return; try { laut(true); musik.leise(3.5); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; speechSynthesis.speak(u); } catch { /* nicht verfügbar */ } };
 async function wake(on) { try { if (on && !lock) { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); } else if (!on) { await lock?.release(); lock = null; } } catch { lock = null; } }
 // Laufendes Training merken, damit es weitergeht, falls das Handy die App beendet
 const WK = 'tendu.weiter';
@@ -336,15 +337,16 @@ function start(p) {
 let wahl = null;
 function los(p, w) {
   if (!p?.items.length) return; clearTimeout(probeT);
-  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch { ac = null; }
+  ac = wach(toeneAn());
   const steps = []; p.items.forEach((it, i) => (BY[it.e].s ? [1, 2] : [0]).forEach((side) => steps.push({ it: { ...it }, i, side })));
   R = { p, steps, k: 0, ph: 'rest', left: 0, total: 0, paused: false, active: w?.active || 0, done: new Set(w?.done), t: performance.now() }; if (!w) { const o = offen(); if (o) eintrag(o); vergiss(); }
   if (dlg.open) { dlg.removeAttribute('data-n'); dlg.close(); }
   toastEl.classList.remove('on'); player.hidden = false; leiste(false); main.inert = $('#nav').inert = true; document.body.style.overflow = 'hidden'; wake(true); musikAn(); enter(Math.min(w?.k || 0, steps.length - 1), 'rest'); clearInterval(R.iv); R.iv = setInterval(tick, 100);
 }
 let probeT = 0;
-const probe = () => { if (R) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch { return; } clearTimeout(probeT); musik.start(ac, X.vol()); probeT = setTimeout(() => { if (!R) musik.stop(2); }, 8000); };
-const musikAn = () => { musik.stil(prefs().mstil); if (R && !R.fin && !R.paused && X.mus()) musik.start(ac, X.vol()); else musik.stop(); };
+const probe = () => { if (R) return; if (!(ac = wach())) return; clearTimeout(probeT); musik.start(ac, X.vol()); probeT = setTimeout(() => { if (!R) { musik.stop(2); ruhe(2500); } }, 8000); };
+const toeneAn = () => prefs().sound || prefs().voice || X.mus();
+const musikAn = () => { if (R && !R.fin && !R.paused) laut(toeneAn()); musik.stil(prefs().mstil); if (R && !R.fin && !R.paused && X.mus()) musik.start(ac, X.vol()); else musik.stop(); };
 function enter(k, ph) {
   if (k >= R.steps.length) return finish();
   const s = R.steps[k], e = BY[s.it.e]; Object.assign(R, { k, ph, beep: 9, duck: false }); merke();
@@ -385,7 +387,7 @@ function draw() {
   const opt = rest ? { loop: true } : reps || e.move ? { sp: e.sp || 4 } : {};
   if (first) stage.show($('.stage', player), e, opt).then((ok) => { if (ok && R?.paused) stage.play(false); }); else if (stage.box && stage.opt.key !== R.ph) { stage.opt = { ...opt, key: R.ph }; stage.clock = 0; }
 }
-function pause(on) { if (!R || R.fin) return; R.paused = on; R.t = performance.now(); if (on) merke(); if (!on) ac?.resume().catch(() => {}); stage.play(!on && !calm.matches); wake(!on); musikAn(); draw(); }
+function pause(on) { if (!R || R.fin) return; R.paused = on; R.t = performance.now(); if (on) merke(); if (!on) wach(toeneAn()); stage.play(!on && !calm.matches); wake(!on); musikAn(); draw(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (R && !R.fin && !R.paused) pause(true); } else if (R && !R.paused) wake(true); });
 function log() { vergiss(); return eintrag({ p: R.p, active: R.active, done: [...R.done], u: Date.now() }); }
 addEventListener('pagehide', merke);
@@ -397,7 +399,7 @@ function finish() {
 }
 // iOS liest die Farbe der Statusleiste nur an einem neuen Element frisch aus, daher wird der Streifen oben jedes Mal ersetzt
 function leiste(on = true) { document.getElementById('leiste')?.remove(); if (on) { const e = document.createElement('div'); e.id = 'leiste'; document.body.append(e); } }
-function bye() { leiste(); clearInterval(R?.iv); musik.stop(); R = null; stage.stop(); wake(false); try { window.speechSynthesis?.cancel(); } catch { /* egal */ } player.hidden = true; player.innerHTML = ''; document.body.style.overflow = ''; main.inert = $('#nav').inert = false; render(true); }
+function bye() { leiste(); clearInterval(R?.iv); musik.stop(); ruhe(3000); R = null; stage.stop(); wake(false); try { window.speechSynthesis?.cancel(); } catch { /* egal */ } player.hidden = true; player.innerHTML = ''; document.body.style.overflow = ''; main.inert = $('#nav').inert = false; render(true); }
 
 // ---------- Weitere Seiten ----------
 const X = seiten({ open, toast, go, render, prefs, setPrefs, esc, img, pic, mins, close, soft, $, dlg, level, farbe, amount, say, musikAn, live: (t) => live(t), V: () => V, start: (p) => start(p), offline: () => offline, pruef: () => neueErfolge(prefs().week), last: faktor, figur, probe, teile, restore: (t) => { const n = restore(t, (e) => !!BY[e]); F = F0(); figurSicher(); paint(farbe()); return n; }, backup, fokus: () => { if (!last || !dlg.open) return; const b = [...dlg.querySelectorAll('[data-a]')].find((x) => x.dataset.a === last.a && (x.dataset.v || '') === last.v); b?.focus({ preventScroll: true }); } });
@@ -463,6 +465,11 @@ const A = {
   leave: () => { const p = V.page === 'edit' && get(V.id); if (p && !p.items.length && /^Mein Plan( \d+)?$/.test(p.n)) del(p.id); go({ page: '' }); },
   tpl: (v) => { const t = plan(v); open(`<div class="body"><div><h2>${t.n}</h2><p class="soft">${ptime(t)}</p></div><div>${t.items.map((it) => `<div class="plan" style="grid-template-columns:64px 1fr auto;padding:7px 0"><span class="pic" style="height:58px">${img(it.e)}</span><b>${BY[it.e].n}</b><span class="soft sm">${amount(it)}</span></div>`).join('')}</div><div class="acts" style="position:sticky;bottom:0;background:var(--bg);padding-block:8px"><button class="btn o" data-a="copy" data-v="${v}">Übernehmen</button><button class="btn" data-a="start" data-v="${v}">${I('play')}Starten</button></div></div>`, 'tpl'); },
   copy: (v) => { const t = plan(v), id = newPlan(freeName(t.n), structuredClone(t.items), t.rest); close(); go({ page: 'edit', id }); toast('Plan übernommen, du kannst ihn frei ändern'); },
+  play: () => { // Knopf in der Mitte der Leiste: immer der nächste Schritt
+    const w = offen(), pr = X.hero(), p = list('plan').sort((a, b) => b.u - a.u).find((x) => x.items.length) || vorlagen()[0];
+    if (w) return A.wja(); if (!pr) return start(structuredClone(p)); if (pr.tag !== undefined) return A.ptag(pr.tag);
+    open(`<div class="body"><div><h2>${pr.h}</h2><p class="soft">${pr.t}</p></div><div class="plan" style="grid-template-columns:84px 1fr;border:0"><span class="pic">${img(p.items[0].e)}</span><span><b>${esc(p.n)}</b><br><span class="soft">${mins(planTime(p))}, ${p.items.length} Übungen</span></span></div><div class="acts"><button class="btn o" data-a="close">Heute nicht</button><button class="btn" data-a="start" data-v="${esc(p.id)}">${I('play')}Starten</button></div></div>`, 'play');
+  },
   start: (v) => start(structuredClone(plan(v))), one: (v) => start({ n: BY[v].n, rest: 8, items: [item(v)] }),
   close: () => soft(), ex: exSheet, fav: (v) => { const f = fav(); if (f.has(v)) f.delete(v); else f.add(v); setPrefs({ fav: [...f] }); const on = f.has(v), b = $('[data-a=fav]', dlg); b.setAttribute('aria-pressed', on); $('svg', b).style.cssText = on ? 'fill:var(--red);stroke:var(--red)' : ''; },
   addto: addTo, addp: (v, x) => { let id = v; if (!id) id = newPlan(freeName('Mein Plan')); const p = structuredClone(get(id)); p.items.push(item(x)); put(id, p); close(); toast(`Zu „${p.n}“ hinzugefügt`); },
