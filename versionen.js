@@ -1,5 +1,6 @@
 // Steht ganz unten in den Einstellungen. Bei jeder Veröffentlichung oben eine Version ergänzen: Nummer, Datum, was neu ist.
 export const VERSIONEN = [
+  ['2.4.2', '2026-12-27', ['Das große Bild auf „Heute“ braucht keine Berührung mehr, um zu erscheinen', 'Bereiche, die ganz auf den Bildschirm passen, lassen sich nicht mehr verschieben']],
   ['2.4.1', '2026-12-27', ['Abzeichen aufgeräumt: Figuren und Gegenstände sitzen sauber in der Medaille', 'Das Bild auf „Heute“ ist beim Öffnen sofort da']],
   ['2.4', '2026-12-27', ['Neue Abzeichen als geprägte Medaillen mit Glanz: Spitzenschuhe, Krone, Tutu, Sanduhr, Pokal und mehr', 'Antippen zeigt sie groß, mit dem Finger lassen sie sich neigen']],
   ['2.3.2', '2026-12-27', ['Die Figur verschwindet nicht mehr, wenn das iPhone im Hintergrund Bilder verwirft']],

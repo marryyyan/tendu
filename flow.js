@@ -40,3 +40,16 @@ export function gestures({ dlg, closed, main, canBack, back }) {
   const end = () => { if (!b) return; const { d } = b; b = null; main.style.transform = ''; if (d > 90) back(); };
   addEventListener('touchend', end); addEventListener('touchcancel', end);
 }
+
+// Wischen bewegt nur, was wirklich länger ist als der Bildschirm. Alles andere steht fest, auch das Nachfedern der ganzen Seite auf dem iPhone
+export function haltFest() {
+  const UEBER = '#splash,#flow,#player,#kam,dialog,#nav', SP = 6; let frei = true;
+  const rollt = (e) => { const s = getComputedStyle(e), ja = (o) => o === 'auto' || o === 'scroll'; return (ja(s.overflowY) && e.scrollHeight > e.clientHeight + SP) || (ja(s.overflowX) && e.scrollWidth > e.clientWidth + SP); };
+  const darf = (t) => {
+    if (t.closest?.('input,textarea,select')) return true;
+    for (let e = t; e && e !== document.body && e !== document.documentElement; e = e.parentElement) { if (rollt(e)) return true; if (e.matches(UEBER)) return false; }
+    return !document.querySelector('#splash:not(.off),#flow:not([hidden]),#player:not([hidden]),#kam,dialog[open]') && document.documentElement.scrollHeight > innerHeight + SP;
+  };
+  document.addEventListener('touchstart', (e) => { frei = e.touches.length > 1 || darf(e.target); }, { passive: true, capture: true });
+  document.addEventListener('touchmove', (e) => { if (!frei && e.touches.length === 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+}

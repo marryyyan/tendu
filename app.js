@@ -7,7 +7,7 @@ import { seiten, neueErfolge, MOTIV } from './seiten.js';
 import { musik } from './musik.js';
 import { PROGRAMS } from './programm.js';
 import { abgleich } from './abgleich.js';
-import { loader, gestures } from './flow.js';
+import { loader, gestures, haltFest } from './flow.js';
 import { laut, wach, ruhe } from './ton.js';
 import { kamera, kameraAuf } from './kamera.js';
 import { beruehrung, finger, oeffne, auftritt, blatt, wechsel, ziffern, funken, baender, tick as ruck, huepf } from './bewegung.js';
@@ -96,7 +96,7 @@ function home() {
     : pr ? { ...pr, k: PROGRAMS[get('prog').p].n } : { a: mine ? 'edit' : 'tpl', v: esc(top.id), h: esc(top.n), t: pillen(['uhr', mins(planTime(top)).replace('.', '')], ['schwer', `${top.items.length} ${top.items.length === 1 ? 'Übung' : 'Übungen'}`]), b: `<button class="btn" data-a="start" data-v="${esc(top.id)}">${I('play')}Training starten</button>` };
   const tipp = (prefs().ort ? '' : `<button class="ban kl" data-a="ort">${T('schwer')}<span><b>Wo trainierst du?</b><small>Im Gym oder zuhause, deine Pläne richten sich danach</small></span>${I('chev')}</button>`) || X.monatBanner() || X.messBanner() || install() || (!prefs().look && !prefs().lkneu ? `<button class="ban kl" data-a="figur">${T('person')}<span><b>Gestalte deine Tänzerin</b><small>Gesicht, Hautton, Frisur und Haarfarbe</small></span>${I('chev')}</button>` : '') || X.banner();
   return `${kopfzeile('Heute', new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="ic glass gear" data-a="set" aria-label="Einstellungen">${I('gear')}</button>`)}
-  <div class="hero"><img src="${pic('_hero')}" alt=""><button class="t" data-a="${h.a}" ${h.v ? `data-v="${h.v}"` : ''}>${h.k ? `<small>${h.k}</small>` : ''}<h2>${h.h}</h2><span>${h.t}</span></button>${h.b}</div>
+  <div class="hero"><span class="hb"><img src="${pic('_hero')}" alt="" decoding="sync"></span><button class="t" data-a="${h.a}" ${h.v ? `data-v="${h.v}"` : ''}>${h.k ? `<small>${h.k}</small>` : ''}<h2>${h.h}</h2><span>${h.t}</span></button>${h.b}</div>
   <button class="leise" data-a="zwickt">${I('herz')}<span>${z.length ? `Heute geschont: ${namen(z)}` : 'Zwickt heute etwas?'}</span>${I('chev')}</button>
   ${lv === null ? `<section class="sec"><header><h2>Wo stehst du gerade?</h2></header>${levelOpts()}</section>` : ''}
   <section class="sec"><header><h2>Kurz zwischendurch</h2></header><div class="hs">${kurz().map(tplCard).join('')}</div></section>
@@ -125,7 +125,7 @@ const wkPic = (n) => `<svg class="pi wk" viewBox="0 0 32 32" aria-hidden="true">
 const minInfo = (m) => (m <= 5 ? 'Kurz zwischendurch' : m <= 10 ? 'Guter Einstieg' : m <= 15 ? 'Mit Zeit für jede Seite' : m <= 25 ? 'Ausgewogen' : m <= 40 ? 'Ausführlich' : 'Volles Programm');
 const pickRow = (k, v, on, t, s, ic = '') => `<button data-a="fsel" data-v="${k}:${v}" aria-pressed="${on}">${ic}<span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span><i aria-hidden="true">${I('ok')}</i></button>`;
 const STEPS = [
-  () => `<div class="intro"><img src="${pic('_hero')}" alt="Tänzerin im stehenden Bogen"><h1>Beweglich werden, Schritt für Schritt</h1><p class="soft">Gestalte deine Tänzerin, beantworte ein paar kurze Fragen, und dein erster Plan ist fertig.</p></div>`,
+  () => `<div class="intro"><span class="hb"><img src="${pic('_hero')}" alt="Tänzerin im stehenden Bogen" decoding="sync"></span><h1>Beweglich werden, Schritt für Schritt</h1><p class="soft">Gestalte deine Tänzerin, beantworte ein paar kurze Fragen, und dein erster Plan ist fertig.</p></div>`,
   () => `<h1>Wie soll deine Tänzerin aussehen?</h1><p class="soft">Sie zeigt dir alle Übungen. Du kannst sie später jederzeit ändern.</p>${lookBox()}`,
   () => `<h1>Wie viel Erfahrung hast du mit Ballett?</h1><div class="picks">${Object.entries(LEVELS).map(([k, n]) => pickRow('level', k, ob.level === +k, n, LEVEL_INFO[k], LPIC[k]())).join('')}</div>`,
   () => `<h1>Was möchtest du erreichen?</h1><p class="soft">Wähle so viel du magst. Ohne Auswahl trainierst du den ganzen Körper.</p><div class="gpick">${Object.entries(GOALS).map(([k, n]) => `<button data-a="fsel" data-v="goals:${k}" aria-pressed="${ob.goals.includes(k)}"><img src="${pic(GPIC[k][0])}" alt=""><b>${n}</b><small>${GPIC[k][1]}</small><i aria-hidden="true">${I('ok')}</i></button>`).join('')}</div>`,
@@ -587,7 +587,7 @@ const boot = async (d) => {
   setTimeout(() => stage.load().catch(() => {}), 1200);
 };
 beruehrung({ wach: () => { if (R && !R.fin && !R.paused && (!ac || ac.state !== 'running')) ac = wach(toeneAn()); } });
-document.addEventListener('touchstart', () => {}, { passive: true }); // aktiviert :active auf iOS
+haltFest(); document.addEventListener('touchstart', () => {}, { passive: true }); // aktiviert :active auf iOS
 // Leiste wird beim Herunterscrollen kleiner und kommt beim Hochscrollen zurück
 let sy = 0; addEventListener('scroll', () => { const y = Math.max(0, scrollY), d = y - sy; if (Math.abs(d) < 8) return; sy = y; $('#nav').classList.toggle('min', d > 0 && y > 60 && y + innerHeight < document.body.scrollHeight - 40); }, { passive: true });
 gestures({ dlg, closed: soft, main, canBack: () => standalone && !!V.page && !dlg.open && player.hidden && flow.hidden && !drag, back: () => { $('.head .ic', main)?.click(); } });

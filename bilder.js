@@ -56,13 +56,19 @@ document.addEventListener('error', (e) => {
   else if (!im.getAttribute('src').startsWith(urls[id]) || performance.now() - neuT < 1500) im.src = `${urls[id]}#f=${id}`; else frisch();
 }, true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && urls?._tanz) fetch(urls._tanz).then((r) => r.blob()).catch(() => { if (urls) frisch(); }); });
+// Ist das große Bild leer gespeichert worden (Grafikspeicher knapp), springt dieselbe Haltung aus dem kleinen Bild ein
+async function heil(b) {
+  if (!b?._hero || !b.attitude) return b; const im = new Image(); im.src = direkt(b._hero);
+  try { await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; if (n > 20) return b; } catch { /* unlesbar */ }
+  return { ...b, _hero: b.attitude };
+}
 export const standard = () => setze(null);
-export async function lade(p, f) { const r = await tx('readonly', (s) => s.get(K(p, f))); if (r?.stand !== STAND) return false; setze(r.b); return true; }
+export async function lade(p, f) { const r = await tx('readonly', (s) => s.get(K(p, f))); if (r?.stand !== STAND) return false; setze(await heil(r.b)); return true; }
 export async function erzeuge(p, f, melde = () => {}) {
   const b = {}; let zuletzt = 0;
   await zeichne(p, async (id, c, a) => {
     const blob = await new Promise((r) => c.toBlob(r, 'image/webp', .86)); if (!blob) throw new Error('bild'); b[id] = { b: await blob.arrayBuffer(), t: blob.type };
     if (performance.now() - zuletzt > 60 || a === 1) { zuletzt = performance.now(); melde(a, c); await new Promise((r) => setTimeout(r, 0)); }
   }, { gross: 1.5 });
-  setze(b); try { const alle = await tx('readonly', (s) => s.getAll()); if (alle.length > 3) { const w = alle.sort((x, y) => x.u - y.u)[0]; await tx('readwrite', (s) => s.delete(w.id)); } await tx('readwrite', (s) => s.put({ id: K(p, f), stand: STAND, u: Date.now(), b })); } catch { /* Speicher voll: gilt dann nur bis zum Schließen */ }
+  b._hero = (await heil(b))._hero; setze(b); try { const alle = await tx('readonly', (s) => s.getAll()); if (alle.length > 3) { const w = alle.sort((x, y) => x.u - y.u)[0]; await tx('readwrite', (s) => s.delete(w.id)); } await tx('readwrite', (s) => s.put({ id: K(p, f), stand: STAND, u: Date.now(), b })); } catch { /* Speicher voll: gilt dann nur bis zum Schließen */ }
 }
