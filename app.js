@@ -74,7 +74,7 @@ const planRow = (p, own) => `<div class="plan"><span class="pic">${p.items[0] ? 
   <button class="t" data-a="${own ? 'edit' : 'tpl'}" data-v="${esc(p.id)}"><h3>${esc(p.n)}</h3><span class="soft sm">${p.items.length ? `${mins(planTime(p))}, ${p.items.length} Übungen${own ? '' : `, ${LEVELS[p.lv]}`}` : 'Noch leer'}</span></button>
   <button class="go" data-a="start" data-v="${esc(p.id)}" aria-label="${esc(p.n)} starten" ${p.items.length ? '' : 'disabled style="opacity:.35"'}>${I('play')}</button></div>`;
 const farbe = () => (THEMES[prefs().farbe] ? prefs().farbe : 'lavendel');
-const farben = () => `<div class="farben">${Object.entries(THEMES).map(([k, [n, t, bg, fg, pop]]) => `<button data-a="setfarbe" data-v="${k}" aria-pressed="${farbe() === k}"><svg viewBox="-370 -960 1320 1060" style="background:${bg}" aria-hidden="true">${mark(fg, pop)}</svg><span><b>${n}</b><span>${t}</span></span>${farbe() === k ? '<span class="ok">Aktiv</span>' : ''}</button>`).join('')}</div>`;
+const farben = () => `<div class="farben">${Object.entries(THEMES).map(([k, [n, bg, fg, pop]]) => `<button data-a="setfarbe" data-v="${k}" aria-pressed="${farbe() === k}"><svg viewBox="-200 -984 1080 1080" style="background:${bg}" aria-hidden="true">${mark(fg, pop)}</svg><span><b>${n}</b></span>${farbe() === k ? '<span class="ok">Aktiv</span>' : ''}</button>`).join('')}</div>`;
 const levelOpts = () => `<div class="lvls">${Object.entries(LEVELS).map(([k, n]) => `<button data-a="setlv" data-v="${k}" aria-pressed="${level() === +k}"><b>${n}</b><span>${LEVEL_INFO[k]}</span></button>`).join('')}</div>`;
 const week = () => { // Mo–So mit Minuten je Tag
   const l = list('log'), now = day(Date.now()), mon = new Date(now); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);

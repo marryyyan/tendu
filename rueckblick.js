@@ -13,7 +13,7 @@ export function monat(y, m) {
 export const text = (r) => `${r.name} ${r.y}: ${r.min} Minuten, ${r.n} ${r.n === 1 ? 'Training' : 'Trainings'} an ${r.aktiv} ${r.aktiv === 1 ? 'Tag' : 'Tagen'}.${r.cm.filter((c) => c.d > 0).map((c) => ` ${c.n}: ${c.d} Zentimeter beweglicher.`).join('')}${r.erf.length ? ` Meilensteine: ${r.erf.map((e) => e[1]).join(', ')}.` : ''}`;
 const lade = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
 export async function karte(r, farbe, held) {
-  const [, , bg, fg, pop] = THEMES[farbe], W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const [, bg, fg, pop] = THEMES[farbe], W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   await Promise.all(['500 60px Unbounded', '600 34px Figtree', '400 34px Figtree'].map((f) => document.fonts.load(f).catch(() => {})));
   const [img, logo] = await Promise.all([lade(held), lade(`data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="132" height="106" viewBox="-370 -960 1320 1060">${mark(fg, pop)}</svg>`)}`)]);
   const T = (t, px, py, f, col = fg, al = 'left', max) => { x.font = f; x.fillStyle = col; x.textAlign = al; x.fillText(t, px, py, max); }, box = (a, b, w, h, q, col) => { x.fillStyle = col; x.beginPath(); x.roundRect(a, b, w, h, q); x.fill(); };
