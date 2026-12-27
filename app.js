@@ -287,7 +287,7 @@ const stage = {
     if (!this.p) this.p = (async () => {
       const { loadBody, Stage } = await import('./figure.js'), body = await loadBody('./', this.wer = figur());
       this.c = document.createElement('canvas'); this.c.setAttribute('aria-hidden', 'true'); this.st = new Stage(this.c, body);
-      this.c.addEventListener('webglcontextlost', () => { this.stop(); this.p = null; });
+      this.c.addEventListener('webglcontextlost', () => { const b = this.box, ex = this.st.ex, o = this.opt, y = this.st.yaw, lief = this.run; this.stop(); this.p = this.st = null; if (b?.isConnected && !b.bild) { b.classList.add('bild'); setTimeout(() => { if (!this.box && b.isConnected) this.show(b, ex, o).then((ok) => { if (!ok) return; this.st.yaw = y; this.st.view(); this.play(lief); this.frame(); }); }, 400); } });
       this.ro = new ResizeObserver(() => { if (this.box && this.st) { this.st.view(); this.frame(); } });
     })().catch((e) => { this.p = null; throw e; });
     return this.p;

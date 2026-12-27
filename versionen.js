@@ -1,5 +1,6 @@
 // Steht ganz unten in den Einstellungen. Bei jeder Veröffentlichung oben eine Version ergänzen: Nummer, Datum, was neu ist.
 export const VERSIONEN = [
+  ['1.9.1', '2026-12-27', ['Figur bleibt beim Drehen im Training sichtbar', 'Wände verdecken die Figur beim Drehen nicht mehr']],
   ['1.9', '2026-12-27', ['Figuren bewegen sich im Training fließend, ohne Sprünge', 'Musik läuft durch', 'Trainingsansicht viel einfacher: bleibt hell, Erklärung hinter dem i, kein zweiter Timer vor der Übung']],
   ['1.8', '2026-12-27', ['Nach jedem Training kannst du gleich deine Vergleichsfotos machen', 'Eigene Kamera mit Selbstauslöser, dein letztes Foto scheint als Vorlage durch']],
   ['1.7', '2026-12-27', ['Figuren lassen sich überall mit dem Finger drehen', 'Musikeinstellungen gehören sichtbar zusammen, mit gleichmäßigen Abständen']],

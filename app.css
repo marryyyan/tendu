@@ -246,3 +246,4 @@ img[src*="#f="]{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-selec
 .pan .clock{min-height:1.15em}.ctl{display:flex;justify-content:center;gap:clamp(22px,9vw,44px);margin-top:10px}.ctl .main{position:relative;width:84px;padding:0}.vorlauf{position:absolute;inset:-9px;width:calc(100% + 18px)!important;height:calc(100% + 18px)!important;transform:rotate(-90deg);fill:none;stroke-width:4;pointer-events:none}.vorlauf circle{stroke:color-mix(in srgb,var(--act) 22%,#0000)}.vorlauf circle+circle{stroke:var(--act);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100px - 100px * var(--fort))}
 @media(max-height:620px){.ctl .main{width:64px}.pan .t{min-height:44px}}
 @media(max-width:350px){.pan .t .lang{font-size:1rem}.pan .t{gap:0}}
+.stage img{pointer-events:none}

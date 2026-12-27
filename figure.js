@@ -335,6 +335,7 @@ export class Stage {
       D = clamp(D * Math.max((R - L) / 2 / tx, (U - B) / 2 / ty), 1, 14);
     }
     this.cam.position.copy(eye).addScaledVector(dir, D * (this.ex.zoom || 1.1));
+    (this.ex.props || []).forEach(([k], i) => { if (k !== 'wall') return; const o = this.props.children[i].children[0], g = o.geometry.parameters, x = ['width', 'height', 'depth'].reduce((s, n, j, l) => (g[n] < g[l[s]] ? j : s), 0), an = (v) => v.getComponent(x) - o.position.getComponent(x); o.visible = an(this.cam.position) * an(c) > 0; }); // von hinten gesehen verdeckt die Wand nichts
     if (this.ex.focus === 'kopf') { const P = this.d.P.head; this.cam.position.set(P.x + dir.x * 1.2, P.y + .03 + dir.y * 1.2, P.z + dir.z * 1.2); this.cam.lookAt(P.x, P.y + .045, P.z); }
     const l = (o, dx, dy, dz) => { o.position.copy(c).addScaledVector(x, dx).addScaledVector(dir, dz); o.position.y = c.y + dy; o.target.position.copy(c); };
     l(this.key, -2, 3.4, 2); l(this.rim, 2.4, 1.6, -2.2);

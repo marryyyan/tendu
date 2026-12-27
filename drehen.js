@@ -21,7 +21,7 @@ export function drehen(stage, figur) { // figur(id) liefert die Pose wie im Bild
     const f = (n) => { const d = Math.min(40, n - t); t = n; if (stage.box !== b || !b) return; um(v * d * .5); v *= .996 ** d; if (Math.abs(v) > .02) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f);
   };
   document.addEventListener('pointerdown', (e) => {
-    sperre = 0; if (g || e.button || !e.isPrimary) return; const c = stage.c && e.target === stage.c, im = !c && e.target.closest?.(FIG);
+    sperre = 0; if (g || e.button || !e.isPrimary) return; const b = e.target.closest?.('.stage'), c = stage.box && (e.target === stage.c || (b === stage.box && !e.target.closest('button'))), im = !b && !c && e.target.closest?.(FIG); // in einer Bühne dreht sich immer die Figur selbst, nie das Standbild darüber
     if (!c && (!im || im.clientWidth < MIN || im.closest('.hs') || e.clientX < 24)) return; // Karussells wischen, der Rand geht zurück
     cancelAnimationFrame(raf); g = { id: e.pointerId, x: e.clientX, y: e.clientY, l: e.clientX, im, bereit: c, an: false, rest: 0, v: 0, t: performance.now() };
   }, true);
