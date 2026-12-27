@@ -86,7 +86,8 @@ async function laden(base, id) {
 const LOOK = {
   lavendel: { trikot: '#4f2796', schuh: '#ff7a2f', geraet: '#6d4aa8', matte: '#ded2f2', wand: '#ddd3ee', band: '#ff7a2f', schatten: '#2a1650' },
   satin: { trikot: '#8a1f4b', schuh: '#ef9aa8', geraet: '#a8446a', matte: '#f6cdd4', wand: '#f1d3d8', band: '#d94f70', schatten: '#5a1230' },
-  schwanensee: { trikot: '#1f3578', schuh: '#8db4ec', geraet: '#4668ad', matte: '#c6d8f2', wand: '#cfdcf0', band: '#3f73c8', schatten: '#14224d' } };
+  schwanensee: { trikot: '#1f3578', schuh: '#8db4ec', geraet: '#4668ad', matte: '#c6d8f2', wand: '#cfdcf0', band: '#3f73c8', schatten: '#14224d' },
+  odile: { trikot: '#1b1a1b', schuh: '#f58ab1', geraet: '#3a383a', matte: '#fafafa', wand: '#d6d4d5', band: '#ee4f8b', schatten: '#1b1a1b' } };
 let look = LOOK.lavendel;
 
 export class Dancer {
