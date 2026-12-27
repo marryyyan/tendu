@@ -1,5 +1,6 @@
 // Steht ganz unten in den Einstellungen. Bei jeder Veröffentlichung oben eine Version ergänzen: Nummer, Datum, was neu ist.
 export const VERSIONEN = [
+  ['1.7', '2026-12-27', ['Figuren lassen sich überall mit dem Finger drehen', 'Musikeinstellungen gehören sichtbar zusammen, mit gleichmäßigen Abständen']],
   ['1.6', '2026-12-27', ['Versionsübersicht in den Einstellungen', 'Kein Hinweis mehr nach einer Aktualisierung', 'Startlogo baut sich als eine Form auf', 'Heute: kurze Einheiten, Übung und Wort des Tages', 'Play-Knopf in der Mitte der Leiste', 'Ton auch bei stummgeschaltetem Handy']],
   ['1.5', '2026-12-27', ['Leiste unten lässt sich mit dem Finger ziehen', 'Klarere Ordnung auf allen Seiten', 'Pläne und Übungen zusammen unter „Training“']],
   ['1.4', '2026-12-26', ['Eigene Tänzerin gestalten', 'Training fortsetzen und danach bewerten', 'Rücksicht nehmen, wenn etwas zwickt', 'Drei Musikstimmungen und Monatsrückblick', 'Sicherung mit Fotos']],

@@ -9,6 +9,7 @@ import { PROGRAMS } from './programm.js';
 import { abgleich } from './abgleich.js';
 import { loader, gestures } from './flow.js';
 import { laut, wach, ruhe } from './ton.js';
+import { drehen } from './drehen.js';
 import { tabbar } from './tabbar.js';
 import { autoUpdate, restored } from './update.js';
 import { GESICHT, HAUT, HAAR, AUGE, FRISUR, look, kennung, vorlage, STANDARD } from './look.js';
@@ -18,7 +19,7 @@ import { LEN, sound, accord, off, replay } from './intro.js';
 
 const $ = (q, r = document) => r.querySelector(q);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const pic = (id) => eigen(id) || `thumbs/${farbe()}/${id}.webp`; // die Standard-Tänzerin liegt je Farbwelt bereit, andere zeichnet das Handy selbst
+const pic = (id) => `${eigen(id) || `thumbs/${farbe()}/${id}.webp`}#f=${id}`; // die Standard-Tänzerin liegt je Farbwelt bereit, andere zeichnet das Handy selbst
 const img = (id) => `<img src="${pic(id)}" alt="" loading="lazy">`;
 const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const mins = (s) => `${Math.max(1, Math.round(s / 60))} Min.`;
@@ -285,10 +286,7 @@ const stage = {
     if (!this.p) this.p = (async () => {
       const { loadBody, Stage } = await import('./figure.js'), body = await loadBody('./', this.wer = figur());
       this.c = document.createElement('canvas'); this.c.setAttribute('aria-hidden', 'true'); this.st = new Stage(this.c, body);
-      let x = null; this.c.addEventListener('pointerdown', (e) => { x = e.clientX; this.c.setPointerCapture(e.pointerId); });
-      this.c.addEventListener('pointermove', (e) => { if (x === null) return; const d = e.clientX - x; x = e.clientX; this.st.yaw -= d * .5 * (this.box?.classList.contains('mir') ? -1 : 1); this.st.view(); if (!this.run) this.frame(); });
-      for (const k of ['pointerup', 'pointercancel']) this.c.addEventListener(k, () => { x = null; });
-      this.c.addEventListener('webglcontextlost', () => { this.box?.classList.remove('on'); this.stop(); this.p = null; });
+      this.c.addEventListener('webglcontextlost', () => { this.stop(); this.p = null; });
       this.ro = new ResizeObserver(() => { if (this.box && this.st) { this.st.view(); this.frame(); } });
     })().catch((e) => { this.p = null; throw e; });
     return this.p;
@@ -299,10 +297,10 @@ const stage = {
     try { await this.load(); await this.zieh(opt.wer || figur()); } catch { return false; } // Standbild bleibt sichtbar
     if (k !== this.tok || !box.isConnected) return false;
     this.ro.disconnect(); this.box = box; this.opt = opt; this.clock = 0; this.force = false; box.prepend(this.c); this.st.set(ex); this.ro.observe(box);
-    this.play(!calm.matches); this.frame(); box.classList.add('on'); return true;
+    this.play(!calm.matches && !opt.still); this.frame(); box.classList.add('on'); return true;
   },
   level() { // 0 = Ausgangslage, 1 = volle Dehnung
-    const s = this.clock, e = (x) => x * x * (3 - 2 * x), o = this.opt;
+    const s = this.clock, e = (x) => x * x * (3 - 2 * x), o = this.opt; if (o.still) return 1;
     if (calm.matches && !this.force) return 1;
     if (o.sp) return e((1 - Math.cos(s / o.sp * 2 * Math.PI)) / 2);
     if (o.loop) { const t = s % 9; return t < .6 ? 0 : t < 3 ? e((t - .6) / 2.4) : t < 6.8 ? 1 - .05 * (1 - Math.cos((t - 3) * 1.65)) / 2 : t < 8.6 ? 1 - e((t - 6.8) / 1.8) : 0; }
@@ -310,8 +308,10 @@ const stage = {
   },
   frame() { if (this.st && this.box) this.st.draw(this.level()); },
   play(on) { cancelAnimationFrame(this.raf); this.run = on; this.last = performance.now(); if (!on) return; const f = (n) => { this.raf = requestAnimationFrame(f); if (n - this.last < 28) return; this.clock += Math.min(.1, (n - this.last) / 1000); this.last = n; this.frame(); }; this.raf = requestAnimationFrame(f); },
-  stop() { this.tok++; this.run = false; cancelAnimationFrame(this.raf); this.box?.classList.remove('on'); this.box = null; },
+  stop() { this.tok++; this.run = false; cancelAnimationFrame(this.raf); const b = this.box; this.box = null; b?.classList.remove('on'); if (b?.bild) { b.bild.style.objectPosition = ''; b.remove(); } }, // gedrehtes Bild wird wieder zum Bild
 };
+
+drehen(stage, async (id) => BY[id] || (id === '_hero' ? { ...BY.attitude, cam: [72, 3], zoom: 1.02 } : (await import('./posen.js')).POSEN.find((e) => e.id === id)));
 
 // ---------- Player ----------
 const player = $('#player'); let R = null, ac = null, lock = null;
