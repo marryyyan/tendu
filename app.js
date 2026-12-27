@@ -3,12 +3,13 @@ import { TEMPLATES, KURZ, planTime, secs, item, generate, swap, SWITCH } from '.
 import { S, list, get, put, del, uid, connect, status, backup, restore } from './store.js';
 import { THEMES, paint, mark } from './logo.js';
 import { P, I, T } from './icons.js';
-import { seiten, neueErfolge } from './seiten.js';
+import { seiten, neueErfolge, MOTIV } from './seiten.js';
 import { musik } from './musik.js';
 import { PROGRAMS } from './programm.js';
 import { abgleich } from './abgleich.js';
 import { loader, gestures } from './flow.js';
 import { laut, wach, ruhe } from './ton.js';
+import { kamera, kameraAuf } from './kamera.js';
 import { drehen } from './drehen.js';
 import { tabbar } from './tabbar.js';
 import { autoUpdate, restored } from './update.js';
@@ -264,7 +265,7 @@ const day = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d; };
 const web = !window.claude && 'serviceWorker' in navigator, standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let offline = false;
 if (web) {
-  autoUpdate({ free: () => player.hidden && (flow.hidden || ob?.step === 0) && !dlg.open && !drag && !['fotos', 'quiz'].includes(V.page) && !document.getElementById('splash') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName), state: () => ({ V, F, auto, y: scrollY }) }).then(() => navigator.serviceWorker.ready).then(() => { offline = true; if (V.page === 'settings' && !dlg.open && player.hidden) render(true); }).catch(() => {});
+  autoUpdate({ free: () => !kamera.offen && player.hidden && (flow.hidden || ob?.step === 0) && !dlg.open && !drag && !['fotos', 'quiz'].includes(V.page) && !document.getElementById('splash') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName), state: () => ({ V, F, auto, y: scrollY }) }).then(() => navigator.serviceWorker.ready).then(() => { offline = true; if (V.page === 'settings' && !dlg.open && player.hidden) render(true); }).catch(() => {});
   navigator.storage?.persist?.().catch(() => {});
 }
 const install = () => (web && !standalone ? `<button class="ban kl" data-a="inst">${T('handy')}<span><b>Als App installieren</b><small>Auf den Home-Bildschirm, läuft auch offline</small></span>${I('chev')}</button>` : '');
@@ -400,7 +401,7 @@ const urteil = (v) => `<div class="urteil" role="group" aria-label="Wie war das 
 function finish() {
   R.fin = true; clearInterval(R.iv); musik.stop(3); stage.stop(); wake(false); R.log = log(); R.last = faktor(); [523, 659, 784].forEach((f, i) => tone(f, .9, .16, i * .16)); say('Geschafft. Schön gemacht.');
   const own = R.p.prog === undefined && (!R.p.id || !get(R.p.id)), tagOk = X.fertig(R), neu = neueErfolge(prefs().week);
-  player.className = ''; player.innerHTML = `<div class="fin"><img src="${pic(neu[0]?.[3] || 'cambreseit')}" alt=""><h1 tabindex="-1">Schön getanzt!</h1><p>${esc(R.p.n)}: ${mins(R.active)}, ${R.done.size} ${R.done.size === 1 ? 'Übung' : 'Übungen'}.${tagOk ? ' Dieser Tag ist im Programm abgehakt.' : ''}</p>${neu.length ? `<div class="neu1">${I('ziel')}<span><b>Neuer Meilenstein: ${neu[0][1]}</b><small>${neu[0][2]}${neu.length > 1 ? `, dazu ${neu.length - 1} ${neu.length === 2 ? 'weiterer' : 'weitere'}` : ''}</small></span></div>` : ''}${R.log ? urteil() : ''}<button class="btn" data-a="bye">Fertig</button>${own && R.p.items.length > 1 ? '<button class="lnk" data-a="keep">Als eigenen Plan speichern</button>' : ''}</div>`; $('h1', player).focus();
+  player.className = ''; player.innerHTML = `<div class="fin"><img src="${pic(neu[0]?.[3] || 'cambreseit')}" alt=""><h1 tabindex="-1">Schön getanzt!</h1><p>${esc(R.p.n)}: ${mins(R.active)}, ${R.done.size} ${R.done.size === 1 ? 'Übung' : 'Übungen'}.${tagOk ? ' Dieser Tag ist im Programm abgehakt.' : ''}</p>${neu.length ? `<div class="neu1">${I('ziel')}<span><b>Neuer Meilenstein: ${neu[0][1]}</b><small>${neu[0][2]}${neu.length > 1 ? `, dazu ${neu.length - 1} ${neu.length === 2 ? 'weiterer' : 'weitere'}` : ''}</small></span></div>` : ''}${R.log ? urteil() : ''}<button class="ffoto" data-a="knips">${I('foto')}<span><b>Fotos für deinen Vergleich</b><small>Jetzt bist du warm und gedehnt</small></span>${I('chev')}</button><button class="btn" data-a="bye">Fertig</button>${own && R.p.items.length > 1 ? '<button class="lnk" data-a="keep">Als eigenen Plan speichern</button>' : ''}</div>`; $('h1', player).focus();
 }
 // iOS liest die Farbe der Statusleiste nur an einem neuen Element frisch aus, daher wird der Streifen oben jedes Mal ersetzt
 function leiste(on = true) { document.getElementById('leiste')?.remove(); if (on) { const e = document.createElement('div'); e.id = 'leiste'; document.body.append(e); } }
@@ -516,6 +517,10 @@ const A = {
   snd: () => A.tonNeu(1),
   quit: () => { pause(true); open(`<div class="body"><h2>Training beenden?</h2><p class="soft">${R.done.size ? 'Was du bis jetzt geschafft hast, kommt in deinen Verlauf.' : 'Du hast noch keine Übung abgeschlossen.'}</p><div class="acts"><button class="btn o" data-a="qyes">Beenden</button><button class="btn" data-a="qno">Weiter üben</button></div></div>`, 'quit'); },
   qyes: () => { log(); if (R.done.size) { X.fertig(R); neueErfolge(prefs().week); } close(); bye(); }, qno: () => { close(); pause(false); }, bye, keep: () => { newPlan(freeName(R.p.n), R.p.items, R.p.rest); bye(); toast('Unter „Meine Pläne“ gespeichert'); },
+  knips: () => { // nach dem Training oder im Fotovergleich
+    const da = R?.fin ? Object.keys(MOTIV).find((k) => R.p.items.some((i) => i.e === MOTIV[k][1])) : '', b = $('.ffoto', player); ac = wach(true);
+    kameraAuf({ motive: MOTIV, start: da || X.motiv(), prefs, setPrefs, ton: (f) => tone(f, .14, .22), zu: (n) => { ruhe(1500); if (R?.fin) { if (n && b?.isConnected) { R.fotos = (R.fotos || 0) + n; b.querySelector('b').textContent = R.fotos === 1 ? '1 Foto gespeichert' : `${R.fotos} Fotos gespeichert`; b.querySelector('small').textContent = 'Du findest sie unter Fortschritt'; } } else X.ladFotos(); } });
+  },
   ...X.A,
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { if (!dlg.contains(b) || b.dataset.a === 'ton') last = { a: b.dataset.a, v: b.dataset.v || '', x: b.dataset.x || '' }; moved = true; A[b.dataset.a]?.(b.dataset.v, b.dataset.x, b); } });

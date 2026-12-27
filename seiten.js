@@ -111,7 +111,7 @@ export function seiten(H) {
     const seite = (f, t) => `<figure><img src="${F.url(f)}" alt="${n}, ${t}, ${datum(f.t)}"><figcaption><b>${t}</b>${datum(f.t, { day: 'numeric', month: 'short', year: 'numeric' })}</figcaption></figure>`;
     return `${kopf('Fotovergleich')}<div class="chips wrap" style="padding:14px 0 18px">${Object.entries(MOTIV).map(([k, x]) => `<button class="chip" data-a="fmot" data-v="${k}" aria-pressed="${fm === k}">${x[0]}</button>`).join('')}</div>
     ${!l.length ? `<div class="empty"><img src="${pic(bild)}" alt="" style="width:min(100%,260px);margin:auto"><h2>Dein erstes Foto</h2><p>${wie} Nimm jedes Mal denselben Platz, dann siehst du den Unterschied am besten.</p></div>` : l.length === 1 ? `<div class="vgl eins">${seite(a, 'Vorher')}</div><p class="soft" style="padding-top:12px">Mach in ein paar Wochen das nächste Foto. Dann stehen beide hier nebeneinander.</p>` : `<div class="vgl">${seite(a, 'Vorher')}${seite(b, 'Nachher')}</div>`}
-    <label class="btn full" style="margin-top:16px">${I('foto')}Foto hinzufügen<input type="file" accept="image/*" id="finput" class="vh"></label>
+    <button class="btn full" style="margin-top:16px" data-a="knips">${I('foto')}Foto machen</button><label class="btn o full" style="margin-top:10px">${I('bilder')}Aus deinen Fotos wählen<input type="file" accept="image/*" id="finput" class="vh"></label>
     ${l.length ? `<h2 style="padding-top:28px">Alle Fotos</h2><div class="flist">${l.map((f) => `<button data-a="fopt" data-v="${f.id}" aria-label="Foto vom ${datum(f.t)}, Aktionen"><img src="${F.url(f)}" alt=""><small>${datum(f.t, { day: 'numeric', month: 'short' })}</small></button>`).join('')}</div>` : ''}<p class="soft sm hint">Deine Fotos bleiben nur auf diesem Gerät. Bevor du die App löschst oder das Handy wechselst, speichere in den Einstellungen eine Sicherung, dort sind sie dabei.</p></div>`; };
   const ladFotos = async () => { try { fl = await F.fotos(); } catch { fl = []; toast('Fotos lassen sich in diesem Browser nicht speichern'); } if (H.V().page === 'fotos') render(true); };
 
@@ -176,7 +176,7 @@ export function seiten(H) {
   document.addEventListener('pointerdown', (e) => { const s = e.target.closest?.('.kurve'); if (!s) return; const zieh = (ev) => { const b = s.isConnected ? s : $('.kurve'); if (!b) return; const r = b.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 340, c = [...b.querySelectorAll('circle')].map((k) => Math.abs(k.getAttribute('cx') - x)), i = c.indexOf(Math.min(...c)); if (i !== punkt) { punkt = i; render(true); } }; zieh(e); const ab = () => { removeEventListener('pointermove', zieh); }; addEventListener('pointermove', zieh); addEventListener('pointerup', ab, { once: true }); addEventListener('pointercancel', ab, { once: true }); });
   return {
     pages: { settings, prog: progPage, stunde, quiz, fotos: fotoPage, rueck: rueckPage, erfolge: erfPage }, progKarte, naechster, wortDesTages, monatBanner, wissen, fort, hero, banner, messBanner, A, vol: () => vol() / 100, mus,
-    ladFotos, // Tag im Programm abhaken, wenn mindestens die Hälfte der Übungen gemacht ist
+    motiv: () => fm, ladFotos, // Tag im Programm abhaken, wenn mindestens die Hälfte der Übungen gemacht ist
     fertig: (R) => { const s = st(), x = stand(s); if (R.p.prog === undefined || !x || x.heute || R.p.prog !== x.d || R.done.size * 2 < R.p.items.length) return false; put('prog', { ...s, n: x.d + 1, t: Date.now(), max: Math.max(s.max || 0, x.d + 1) }); return true; },
   };
 }
