@@ -282,3 +282,4 @@ a.btn{text-decoration:none}.fh2{margin-top:22px}
 /* Tropfen kreist im Takt der Musik um den Pause-Knopf */
 .ctl .main .tropfen{position:absolute;inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px);overflow:visible;pointer-events:none;fill:var(--pop)}.tropfen circle{transform-origin:54px 54px}
 @media(prefers-reduced-motion:reduce){.ctl .main .tropfen{display:none}}
+.clock.los{cursor:pointer}.ctl .main>*,.alle>*{pointer-events:none}.alle .knopf{transition:background-color .3s,color .3s}.alle.ruht .knopf{background:color-mix(in srgb,var(--ink) 8%,#0000);color:var(--ink)}

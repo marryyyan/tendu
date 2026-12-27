@@ -374,7 +374,7 @@ const musikAn = () => { if (R && !R.fin && !R.paused) laut(toeneAn()); musik.sti
 const TROPF = `<svg class="tropfen" viewBox="0 0 108 108" aria-hidden="true">${Array.from({ length: TROPFEN }, (_, i) => `<circle cx="54" cy="4.8" r="${(4.6 - i * .13).toFixed(2)}"/>`).join('')}</svg>`;
 function enter(k, ph, kurz = false) { // kurz: selbst weitergetippt, dann reicht 3, 2, 1
   if (k >= R.steps.length) return finish();
-  const s = R.steps[k], e = BY[s.it.e]; Object.assign(R, { k, ph, beep: 9 }); merke();
+  const s = R.steps[k], e = BY[s.it.e]; Object.assign(R, { k, ph, beep: 9, seit: performance.now() }); merke();
   if (ph === 'rest') { R.kurz = kurz; R.total = R.left = kurz ? 3 : s.side === 2 ? SWITCH : k === 0 ? 6 : Math.max(5, R.p.rest); say(`${s.side === 2 ? 'Seite wechseln' : `${k ? 'Als Nächstes' : 'Los geht es mit'}: ${e.n}`}${kurz && e.ty === 'r' ? `, ${s.it.v} Wiederholungen` : ''}`); }
   else { R.total = R.left = e.ty === 't' ? s.it.v : 0; tone(660, .5, .22); tone(990, .7, .12, .05); buzz(80); if (e.ty === 'r' && !R.kurz) say(`${s.it.v} Wiederholungen`); } // nach kurzem Vorlauf schon mit angesagt
   draw();
@@ -391,6 +391,7 @@ function tick() {
   const el = $('#clk'); if (el && el.textContent !== mmss(R.left)) ziffern(el, mmss(R.left), c <= 3 && c > 0);
   const b = $('#pb'); if (b && R.ph === 'work') b.style.width = `${(1 - R.left / R.total) * 100}%`;
 }
+const frisch = () => performance.now() - R.seit < 500; // Knöpfe haben gerade ihre Bedeutung gewechselt: ein Tipp auf den ablaufenden Countdown soll nicht pausieren
 function done(getippt) { ruck(); R.done.add(R.steps[R.k].i); tone(520, .7, .2); buzz([60, 60, 60]); enter(R.k + 1, 'rest', getippt); }
 const live = (t) => { $('#live').textContent = t; };
 function draw() {
@@ -401,11 +402,11 @@ function draw() {
   const cd = rest && !R.paused, dn = R.steps[R.k + 1]; // cd: Countdown läuft, dn: was danach kommt
   const pan = `<div class="t"><h2${e.n.length > 22 ? ' class="lang"' : ''}>${e.n}</h2><button class="ic" data-a="info" aria-label="Erklärung zu ${e.n}">${I('info')}</button></div>
   <p class="lage">${[lage, s.side && !(rest && s.side === 2 && !R.paused) ? `Seite ${s.side} von 2` : ''].filter(Boolean).join(', ') || (reps ? 'In deinem Tempo' : 'Halten und ruhig atmen')}</p>
-  <div class="clock" role="timer">${reps ? `<span>${s.it.v}</span><small>Mal</small>` : `<span id="clk">${mmss(rest ? s.it.v : R.left)}</span>`}</div>
+  <div class="clock${cd ? ' los' : ''}" role="timer"${cd ? ' data-a="skip"' : ''}>${reps ? `<span>${s.it.v}</span><small>Mal</small>` : `<span id="clk">${mmss(rest ? s.it.v : R.left)}</span>`}</div>
   <div class="ctl"><button class="sq" data-a="pv" aria-label="Zurück">${I('prev')}</button>
   <button class="main ${cd ? 'gleich' : reps && !rest ? 'neben' : ''}" data-a="${rest && !R.paused ? 'skip' : 'pp'}" style="--fort:${rest ? R.left / R.total : 0}" aria-label="${R.paused ? 'Weiter' : rest ? 'Jetzt starten' : 'Pause'}">${cd ? '<svg class="vorlauf" viewBox="0 0 102 102" aria-hidden="true"><circle cx="51" cy="51" r="48"/><circle cx="51" cy="51" r="48" pathLength="100"/></svg>' : ''}${cd ? `<span class="zahl" id="vor" aria-hidden="true">${Math.ceil(R.left)}</span>` : (rest ? '' : TROPF) + I(R.paused ? 'play' : 'pause')}</button>
   <button class="sq" data-a="nx" aria-label="Überspringen">${I('next')}</button></div>
-  ${reps ? `<button class="alle" data-a="ok"${rest ? ' style="visibility:hidden"' : ''}>${dn ? `<span class="pic ${dn.side === 2 ? 'mir' : ''}"><img src="${pic(dn.it.e)}" alt=""></span>` : ''}<span><small>${dn ? 'Weiter mit' : 'Letzte Übung'}</small><b>${dn ? (s.side === 1 ? 'Andere Seite' : BY[dn.it.e].n) : 'Training abschließen'}</b></span><i class="knopf" aria-hidden="true">${I(dn ? 'chev' : 'ok')}</i></button>` : ''}`; // unsichtbar beim Bereitmachen, damit beim Start nichts verrutscht
+  ${reps ? `<button class="alle${rest ? ' ruht' : ''}" data-a="ok">${dn ? `<span class="pic ${dn.side === 2 ? 'mir' : ''}"><img src="${pic(dn.it.e)}" alt=""></span>` : ''}<span><small>${dn ? 'Weiter mit' : 'Letzte Übung'}</small><b>${dn ? (s.side === 1 ? 'Andere Seite' : BY[dn.it.e].n) : 'Training abschließen'}</b></span><i class="knopf" aria-hidden="true">${I(dn ? 'chev' : 'ok')}</i></button>` : ''}`; // steht auch beim Bereitmachen da, damit beim Start nichts verrutscht
   if (first) {
     stage.stop(); R.shown = `${R.k}${s.it.e}${s.side}`;
     player.innerHTML = `<div class="stage ${s.side === 2 ? 'mir' : ''} ${stage.st ? '' : 'bild'}"><img src="${pic(e.id)}" alt="${e.n}">${top}<button class="ic" style="right:12px" data-a="quit" aria-label="Training beenden">${I('x')}</button><button class="ic" style="left:12px" data-a="snd" aria-label="Ton einstellen">${I('snd')}</button></div><div class="pan"></div>`;
@@ -545,7 +546,7 @@ const A = {
   dlog: (v) => { const p = del(v); render(true); toast('Eintrag gelöscht', () => { put(p.id, p); render(true); }); },
   undo: () => { toastEl.classList.remove('on'); undo?.(); },
   // Player
-  info, pp: () => pause(!R.paused), skip: () => { weiter(); enter(R.k, 'work'); }, ok: () => { if (R.ph !== 'work') return; weiter(); done(true); },
+  info, pp: () => { if (R.paused || !frisch()) pause(!R.paused); }, skip: () => { if (R.ph !== 'rest') return; weiter(); enter(R.k, 'work'); }, ok: () => { if (frisch()) return; if (R.ph !== 'work') return A.nx(); weiter(); done(true); },
   nx: () => { weiter(); enter(R.k + 1, 'rest', true); }, pv: () => { weiter(); enter(R.ph === 'work' ? R.k : Math.max(0, R.k - 1), 'rest', true); },
   snd: () => A.tonNeu(1),
   quit: () => { pause(true); open(`<div class="body"><h2>Training beenden?</h2><p class="soft">${R.done.size ? 'Was du bis jetzt geschafft hast, kommt in deinen Verlauf.' : 'Du hast noch keine Übung abgeschlossen.'}</p><div class="acts"><button class="btn o" data-a="qyes">Beenden</button><button class="btn" data-a="qno">Weiter üben</button></div></div>`, 'quit'); },
