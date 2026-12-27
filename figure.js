@@ -336,6 +336,7 @@ export class Stage {
     this.ex = ex; this.props.clear(); (ex.props || []).forEach((p) => this.props.add(buildProp(p)));
     const box = new T.Box3(), only = ex.focus === 'feet' ? new Set(this.d.bones.map((b, i) => (/foot|toes|shin/.test(b) ? i : -1))) : null; this.pts = []; for (const p of [this.a, this.b]) { this.d.pose(p); box.union(this.d.skin(only ? 5 : 23, only, this.pts)); }
     this.weich = null; if (this.a !== this.b && (WEICH.has(ex.id) || !passt(this.a, this.b))) { this.d.pose(this.a); const a = this.d.merk(); this.d.pose(this.b); this.weich = [a, this.d.merk()]; }
+    if (this.rand && !ex.focus) for (const t of this.a === this.b ? [] : [.2, .4, .6, .8]) { this.stell(t); this.d.skin(23, null, this.pts); } this.basis = null; // auch unterwegs bleibt alles im Bild
     this.box = box; this.yaw = this.pitch = 0; this.view(); return this;
   }
   view(w = this.canvas.clientWidth || this.canvas.width, h = this.canvas.clientHeight || this.canvas.height) {
@@ -345,19 +346,41 @@ export class Stage {
     const c = this.box.getCenter(new T.Vector3()), dir = new T.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
     this.cam.aspect = w / h; this.cam.position.copy(c).add(dir); this.cam.lookAt(c); this.cam.updateProjectionMatrix();
     const x = new T.Vector3().setFromMatrixColumn(this.cam.matrix, 0), y = new T.Vector3().setFromMatrixColumn(this.cam.matrix, 1);
-    const ty = Math.tan(this.cam.fov * Math.PI / 360), tx = ty * w / h, eye = c.clone();
-    let D = 4; // Bildausschnitt eng um den Körper legen
-    for (let k = 0; k < 5; k++) {
-      let L = 9, R = -9, B = 9, U = -9;
-      for (const q of this.pts) { const p = q.clone().sub(eye), z = D - p.dot(dir), a = p.dot(x) / z, b = p.dot(y) / z; L = Math.min(L, a); R = Math.max(R, a); B = Math.min(B, b); U = Math.max(U, b); }
-      eye.addScaledVector(x, (L + R) / 2 * D).addScaledVector(y, (U + B) / 2 * D);
-      D = clamp(D * Math.max((R - L) / 2 / tx, (U - B) / 2 / ty), 1, 14);
+    if (this.rand && this.ex.focus !== 'kopf') this.cam.position.copy(this.rahmen(w, h, a, e)); else {
+      const ty = Math.tan(this.cam.fov * Math.PI / 360), tx = ty * w / h, eye = c.clone();
+      let D = 4; // Bildausschnitt eng um den Körper legen
+      for (let k = 0; k < 5; k++) {
+        let L = 9, R = -9, B = 9, U = -9;
+        for (const q of this.pts) { const p = q.clone().sub(eye), z = D - p.dot(dir), a = p.dot(x) / z, b = p.dot(y) / z; L = Math.min(L, a); R = Math.max(R, a); B = Math.min(B, b); U = Math.max(U, b); }
+        eye.addScaledVector(x, (L + R) / 2 * D).addScaledVector(y, (U + B) / 2 * D);
+        D = clamp(D * Math.max((R - L) / 2 / tx, (U - B) / 2 / ty), 1, 14);
+      }
+      this.cam.position.copy(eye).addScaledVector(dir, D * (this.ex.zoom || 1.1));
     }
-    this.cam.position.copy(eye).addScaledVector(dir, D * (this.ex.zoom || 1.1));
     (this.ex.props || []).forEach(([k], i) => { if (k !== 'wall') return; const o = this.props.children[i].children[0], g = o.geometry.parameters, x = ['width', 'height', 'depth'].reduce((s, n, j, l) => (g[n] < g[l[s]] ? j : s), 0), an = (v) => v.getComponent(x) - o.position.getComponent(x); o.visible = an(this.cam.position) * an(c) > 0; }); // von hinten gesehen verdeckt die Wand nichts
     if (this.ex.focus === 'kopf') { const P = this.d.P.head; this.cam.position.set(P.x + dir.x * 1.2, P.y + .03 + dir.y * 1.2, P.z + dir.z * 1.2); this.cam.lookAt(P.x, P.y + .045, P.z); }
     const l = (o, dx, dy, dz) => { o.position.copy(c).addScaledVector(x, dx).addScaledVector(dir, dz); o.position.y = c.y + dy; o.target.position.copy(c); };
     l(this.key, -2, 3.4, 2); l(this.rim, 2.4, 1.6, -2.2);
+  }
+  // Feste Ränder in Bildpunkten statt Zoom je Übung. rand() liefert {o, u, s, k: [Breite, Unterkante der Knöpfe oben]}
+  passe(w, h, a, e, o, u, s, Dmin, nah = this.ex.focus) {
+    const dir = new T.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)), x = new T.Vector3(Math.cos(a), 0, -Math.sin(a)), y = new T.Vector3().crossVectors(dir, x), n = this.pts.length;
+    const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), c = this.box.getCenter(new T.Vector3()); this.pts.forEach((q, i) => { const p = q.clone().sub(c); X[i] = p.dot(x); Y[i] = p.dot(y); Z[i] = p.dot(dir); });
+    const f = 2 * Math.tan(this.cam.fov * Math.PI / 360) / h, tw = (w - 2 * s) * f, th = (h - o - u) * f, unten = (u - h / 2) * f; let D = 4, ex = 0, ey = 0;
+    if (!nah) Dmin = Math.max(Dmin, 1.5 / th); // Sitzende und Kniende werden nicht riesig, alle haben ungefähr denselben Maßstab
+    for (let k = 0; k < 9; k++) {
+      let L = 9, R = -9, B = 9, U = -9; for (let i = 0; i < n; i++) { const z = D - Z[i], p = (X[i] - ex) / z, q = (Y[i] - ey) / z; if (p < L) L = p; if (p > R) R = p; if (q < B) B = q; if (q > U) U = q; }
+      ex += (L + R) / 2 * D; ey += (B - unten - Math.max(0, th - U + B) * .4) * D; if (k < 7) D = clamp(D * Math.max((R - L) / tw, (U - B) / th), Dmin || .4, 14);
+    }
+    return { D, eye: c.addScaledVector(x, ex).addScaledVector(y, ey).addScaledVector(dir, D), stoss: (bk, uk) => { for (let i = 0; i < n; i++) { const z = D - Z[i], p = w / 2 + (X[i] - ex) / z / f, q = h / 2 - (Y[i] - ey) / z / f; if (q < uk && (p < bk || p > w - bk)) return true; } return false; } };
+  }
+  rahmen(w, h, a, e) {
+    const key = `${w} ${h}`;
+    if (this.basis?.key !== key) { // Größe steht für die Ansicht von vorn fest, beim Drehen wird nur kleiner, was sonst anstößt
+      const r = this.rand(); if (this.ex.focus) Object.assign(r, { o: 0, u: 46, s: 46, k: null }); const [az, el] = this.ex.cam || [35, 8], g = [az * Math.PI / 180, clamp(el, 2, 75) * Math.PI / 180]; let o = r.o, p = this.passe(w, h, ...g, o, r.u, r.s, 0);
+      if (r.k && p.stoss(...r.k)) { o = r.k[1]; p = this.passe(w, h, ...g, o, r.u, r.s, 0); } this.basis = { key, D: p.D, o, u: r.u, s: r.s };
+    }
+    const b = this.basis; return this.passe(w, h, a, e, b.o, b.u, b.s, b.D).eye;
   }
   stell(t) { // Haltung zwischen Anfang (0) und Ende (1), immer ohne Sprung
     if (t >= 1 || t <= 0 || !this.weich) return this.d.pose(t >= 1 ? this.b : t <= 0 ? this.a : mix(this.a, this.b, t));
