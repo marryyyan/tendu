@@ -26,6 +26,10 @@ export function mix(a, b, t) {
   if (typeof a === 'object') { const o = {}; for (const k in { ...a, ...b }) o[k] = mix(a[k], b[k], t); return o; }
   return t < .5 ? a : b;
 }
+const ELTERN = { pelvis: '', spine1: 'pelvis', spine2: 'spine1', chest: 'spine2', neck: 'chest', head: 'neck', thighA: 'pelvis', thighB: 'thighA', shin: 'thighB', foot: 'shin', toes: 'foot', clav: 'chest', armA: 'clav', armB: 'armA', foreA: 'armB', foreB: 'foreA', hand: 'foreB', fing: 'hand', thumb: 'hand' };
+const eltern = (b) => { if (b in ELTERN) return ELTERN[b]; const e = ELTERN[b.slice(0, -1)] ?? 'hand'; return e in ELTERN && /^(pelvis|spine\d|chest|neck|head)$/.test(e) ? e : e + b.slice(-1); };
+const WEICH = new Set(['abrollen', 'quadausfall', 'ausfalldreh', 'ausfall', 'wade', 'schmetterling', 'kamel', 'puppy', 'penche', 'pendelvor', 'vierarabesque']); // passen im Aufbau, drehen sich dazwischen aber ruckartig
+const passt = (a, b) => (a.y === undefined) === (b.y === undefined) && ['L', 'R', 'l', 'r'].every((g) => { const A = a[g], B = b[g]; return [...new Set([...Object.keys(A), ...Object.keys(B)])].every((k) => (A[k] !== undefined && B[k] !== undefined ? same(A[k], B[k]) && (typeof A[k] !== 'string' || A[k] === B[k]) : false)); });
 const flip = (o) => {
   const r = {};
   for (const k in o) r[k] = Array.isArray(o[k]) ? [-o[k][0], ...o[k].slice(1)]
@@ -208,6 +212,17 @@ export class Dancer {
     if (k === 'thighmid') return this.P['thighA' + s].clone().lerp(this.P['shin' + s], .55);
     return (this.P[(m[k] || k) + s] || this.P[n]).clone();
   }
+  // Passen Anfang und Ende nicht zusammen (Fuß mal am Boden, mal in der Luft), wird Gelenk für Gelenk überblendet
+  merk() { const { P, Q } = this, r = { dome: this.mesh.morphTargetInfluences[0], o: {}, q: {}, P: {}, Q: {} }; for (const b of this.bones) { const e = eltern(b), i = e && Q[e].clone().invert(); r.P[b] = P[b].clone(); r.Q[b] = Q[b].clone(); r.o[b] = e ? P[b].clone().sub(P[e]).applyQuaternion(i) : P[b].clone(); r.q[b] = e ? i.multiply(Q[b]) : Q[b].clone(); } return r; }
+  zwischen(a, b, t) {
+    const { P, Q } = this; this.mesh.morphTargetInfluences[0] = a.dome + (b.dome - a.dome) * t;
+    const setze = (k) => { if (P[k] && fertig.has(k)) return; const e = eltern(k), o = a.o[k].clone().lerp(b.o[k], t), q = a.q[k].clone().slerp(b.q[k], t); if (e) { setze(e); P[k] = o.applyQuaternion(Q[e]).add(P[e]); Q[k] = Q[e].clone().multiply(q); } else { P[k] = o; Q[k] = q; } fertig.add(k); }, fertig = new Set();
+    this.bones.forEach(setze);
+    // Was am Boden stehen bleibt, rutscht nicht: Der Körper richtet sich nach dem ruhigsten Punkt
+    let halt = '', best = .12; for (const k of ['toesL', 'toesR', 'footL', 'footR', 'shinL', 'shinR', 'handL', 'handR', 'pelvis']) { const d = a.P[k].distanceTo(b.P[k]) + Math.max(0, Math.min(a.P[k].y, b.P[k].y) - .16); if (d < best) { best = d; halt = k; } }
+    if (halt) { const v = a.P[halt].clone().lerp(b.P[halt], t).sub(P[halt]); for (const k of this.bones) P[k].add(v); }
+    this.bones.forEach((k, i) => { this.list[i].position.copy(P[k]); this.list[i].quaternion.copy(Q[k]); });
+  }
   skin(from, bonesOnly, pts) { // tiefster Punkt der (Teil-)Haut
     const { pos, si, sw, n, bones, J, Q, P } = this;
     const M = bones.map((b) => Q[b] && P[b] ? new T.Matrix4().compose(P[b], Q[b], new T.Vector3(1, 1, 1)).multiply(new T.Matrix4().makeTranslation(-J[b].x, -J[b].y, -J[b].z)).elements : null);
@@ -301,6 +316,7 @@ export class Stage {
     this.b = normalize(ex.pose); this.a = ex.from ? normalize({ ...ex.pose, ...ex.from }) : this.b;
     this.ex = ex; this.props.clear(); (ex.props || []).forEach((p) => this.props.add(buildProp(p)));
     const box = new T.Box3(), only = ex.focus === 'feet' ? new Set(this.d.bones.map((b, i) => (/foot|toes|shin/.test(b) ? i : -1))) : null; this.pts = []; for (const p of [this.a, this.b]) { this.d.pose(p); box.union(this.d.skin(only ? 5 : 23, only, this.pts)); }
+    this.weich = null; if (this.a !== this.b && (WEICH.has(ex.id) || !passt(this.a, this.b))) { this.d.pose(this.a); const a = this.d.merk(); this.d.pose(this.b); this.weich = [a, this.d.merk()]; }
     this.box = box; this.yaw = this.pitch = 0; this.view(); return this;
   }
   view(w = this.canvas.clientWidth || this.canvas.width, h = this.canvas.clientHeight || this.canvas.height) {
@@ -323,8 +339,12 @@ export class Stage {
     const l = (o, dx, dy, dz) => { o.position.copy(c).addScaledVector(x, dx).addScaledVector(dir, dz); o.position.y = c.y + dy; o.target.position.copy(c); };
     l(this.key, -2, 3.4, 2); l(this.rim, 2.4, 1.6, -2.2);
   }
+  stell(t) { // Haltung zwischen Anfang (0) und Ende (1), immer ohne Sprung
+    if (t >= 1 || t <= 0 || !this.weich) return this.d.pose(t >= 1 ? this.b : t <= 0 ? this.a : mix(this.a, this.b, t));
+    this.d.zwischen(this.weich[0], this.weich[1], t);
+  }
   draw(t = 1) {
-    this.d.pose(t >= 1 ? this.b : t <= 0 ? this.a : mix(this.a, this.b, t));
+    this.stell(t);
     if (this.band) { this.scene.remove(this.band); this.band.geometry.dispose(); this.band = null; }
     if (this.ex.band) {
       const pts = this.ex.band.map((n) => (Array.isArray(n) ? this.d.anchor(n[0]).add(V(n[1])) : this.d.anchor(n)));

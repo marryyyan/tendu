@@ -183,7 +183,7 @@ const filterSheet = () => `<div class="body"><div class="plan" style="grid-templ
 let shut = null; // laufende Schließ-Animation
 function open(html, name) { shut?.cancel(); shut = null; sheet = name; const y = dlg.open && dlg.dataset.n === name ? dlg.scrollTop : 0; const selbes = dlg.open && dlg.dataset.n === name && name !== 'ex' && !dlg.contains(toastEl); dlg.dataset.n = name; if (!html.includes('aria-label="Schließen"')) html += `<button class="ic cl" data-a="close" aria-label="Schließen">${I('x')}</button>`; if (selbes) abgleich(dlg, html); else dlg.innerHTML = html; dlg.setAttribute('aria-label', $('h2', dlg)?.textContent || 'Dialog'); const auf = !dlg.open; if (auf) dlg.showModal(); dlg.scrollTop = y; if (!selbes) { const h = $('h2', dlg); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } } }
 const close = () => { if (dlg.open) dlg.close(); };
-dlg.addEventListener('close', () => { if (dlg.open) return; /* schon das nächste Fenster offen */ sheet = ''; dlg.style.transform = ''; if (player.hidden) stage.stop(); dlg.innerHTML = ''; render(true); });
+dlg.addEventListener('close', () => { if (R) { R.lesen = false; R.t = performance.now(); } if (dlg.open) return; /* schon das nächste Fenster offen */ sheet = ''; dlg.style.transform = ''; if (player.hidden) stage.stop(); dlg.innerHTML = ''; render(true); });
 const soft = (d = 0) => { if (!dlg.open || calm.matches || !dlg.animate) return close(); dlg.style.transform = ''; if (shut) return; const a = shut = dlg.animate([{ transform: `translateY(${d}px)` }, { transform: 'translateY(calc(100% + 24px))' }], { duration: 200, easing: 'ease-in' }); const end = () => { if (shut === a) { shut = null; close(); } }; a.onfinish = end; setTimeout(end, 300); };
 dlg.addEventListener('click', (e) => { if (e.target === dlg) soft(); });
 const words = (e) => { const t = [e.n, e.fr, ...e.d, e.tip].join(' '), w = WORDS.filter(([r]) => r.test(t)); return w.length ? `<dl class="words">${w.map(([, n, x]) => `<div><dt>${n}</dt><dd>${x}</dd></div>`).join('')}</dl>` : ''; };
@@ -297,9 +297,13 @@ const stage = {
     const k = ++this.tok; this.stop(); this.tok = k;
     try { await this.load(); await this.zieh(opt.wer || figur()); } catch { return false; } // Standbild bleibt sichtbar
     if (k !== this.tok || !box.isConnected) return false;
-    this.ro.disconnect(); this.box = box; this.opt = opt; this.clock = 0; this.force = false; box.prepend(this.c); this.st.set(ex); this.ro.observe(box);
-    this.play(!calm.matches && !opt.still); this.frame(); box.classList.add('on'); return true;
+    this.ro.disconnect(); this.box = box; this.opt = opt; this.clock = 0; this.von = null; this.force = false; box.prepend(this.c); this.st.set(ex); this.ro.observe(box);
+    this.play(!calm.matches && !opt.still); this.frame(); void this.c.offsetWidth; box.classList.add('on'); return true;
   },
+  wechsel(opt) { // andere Bewegung für dieselbe Figur: von der jetzigen Haltung aus weiter
+    if (!this.box || JSON.stringify(opt) === JSON.stringify(this.opt)) return; this.von = this.stufe(); this.opt = opt; this.clock = 0;
+  },
+  stufe() { const z = this.level(), t = Math.min(1, this.clock / 1.2); return this.von === null || t >= 1 || calm.matches ? z : this.von + (z - this.von) * t * t * (3 - 2 * t); },
   level() { // 0 = Ausgangslage, 1 = volle Dehnung
     const s = this.clock, e = (x) => x * x * (3 - 2 * x), o = this.opt; if (o.still) return 1;
     if (calm.matches && !this.force) return 1;
@@ -307,7 +311,7 @@ const stage = {
     if (o.loop) { const t = s % 9; return t < .6 ? 0 : t < 3 ? e((t - .6) / 2.4) : t < 6.8 ? 1 - .05 * (1 - Math.cos((t - 3) * 1.65)) / 2 : t < 8.6 ? 1 - e((t - 6.8) / 1.8) : 0; }
     return s < 2.6 ? e(s / 2.6) : 1 - .06 * (1 - Math.cos((s - 2.6) * 1.2)) / 2;
   },
-  frame() { if (this.st && this.box) this.st.draw(this.level()); },
+  frame() { if (this.st && this.box) this.st.draw(this.stufe()); },
   play(on) { cancelAnimationFrame(this.raf); this.run = on; this.last = performance.now(); if (!on) return; const f = (n) => { this.raf = requestAnimationFrame(f); if (n - this.last < 28) return; this.clock += Math.min(.1, (n - this.last) / 1000); this.last = n; this.frame(); }; this.raf = requestAnimationFrame(f); },
   stop() { this.tok++; this.run = false; cancelAnimationFrame(this.raf); const b = this.box; this.box = null; b?.classList.remove('on'); if (b?.bild) { b.bild.style.objectPosition = ''; b.remove(); } }, // gedrehtes Bild wird wieder zum Bild
 };
@@ -318,7 +322,7 @@ drehen(stage, async (id) => BY[id] || (id === '_hero' ? { ...BY.attitude, cam: [
 const player = $('#player'); let R = null, ac = null, lock = null;
 function tone(f, d = .16, g = .25, at = 0) { if (!ac || !prefs().sound) return; const t = ac.currentTime + at, o = ac.createOscillator(), v = ac.createGain(); o.frequency.value = f; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .012); v.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + d + .05); }
 const buzz = (p) => { try { navigator.vibrate?.(p); } catch { /* nicht verfügbar */ } };
-const say = (t) => { if (!prefs().voice || !window.speechSynthesis) return; try { laut(true); musik.leise(3.5); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; speechSynthesis.speak(u); } catch { /* nicht verfügbar */ } };
+const say = (t) => { if (!prefs().voice || !window.speechSynthesis) return; try { laut(true); musik.leise(3); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; speechSynthesis.speak(u); } catch { /* nicht verfügbar */ } };
 async function wake(on) { try { if (on && !lock) { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); } else if (!on) { await lock?.release(); lock = null; } } catch { lock = null; } }
 // Laufendes Training merken, damit es weitergeht, falls das Handy die App beendet
 const WK = 'tendu.weiter';
@@ -355,43 +359,52 @@ const toeneAn = () => prefs().sound || prefs().voice || X.mus();
 const musikAn = () => { if (R && !R.fin && !R.paused) laut(toeneAn()); musik.stil(prefs().mstil); if (R && !R.fin && !R.paused && X.mus()) musik.start(ac, X.vol()); else musik.stop(); };
 function enter(k, ph) {
   if (k >= R.steps.length) return finish();
-  const s = R.steps[k], e = BY[s.it.e]; Object.assign(R, { k, ph, beep: 9, duck: false }); merke();
+  const s = R.steps[k], e = BY[s.it.e]; Object.assign(R, { k, ph, beep: 9 }); merke();
   if (ph === 'rest') { R.total = R.left = s.side === 2 ? SWITCH : k === 0 ? 6 : Math.max(5, R.p.rest); say(s.side === 2 ? 'Seite wechseln' : `${k ? 'Als Nächstes' : 'Los geht es mit'}: ${e.n}`); }
   else { R.total = R.left = e.ty === 't' ? s.it.v : 0; tone(660, .5, .22); tone(990, .7, .12, .05); buzz(80); if (e.ty === 'r') say(`${s.it.v} Wiederholungen`); }
   draw();
 }
 function tick() {
-  if (!R || R.fin) return; const n = performance.now(), d = Math.min(1.5, (n - R.t) / 1000); R.t = n; if (R.paused) return;
+  if (!R || R.fin) return; if (!R.paused && ac && ac.state !== 'running' && performance.now() - (R.wk || 0) > 1500) { R.wk = performance.now(); ac.resume().catch(() => {}); } // Ansage oder Anruf haben den Ton angehalten
+  const n = performance.now(), d = Math.min(1.5, (n - R.t) / 1000); R.t = n; if (R.paused || R.lesen) return;
   R.active += d; const s = R.steps[R.k], e = BY[s.it.e];
   if (R.ph === 'work' && e.ty === 'r') return;
   R.left -= d; const c = Math.ceil(R.left);
   if (c <= 3 && c > 0 && c < R.beep) { R.beep = c; tone(440, .12, .16); }
-  if (c === 5 && R.ph === 'work' && !R.duck) { R.duck = true; musik.leise(R.left + 3); }
   if (R.left <= 0) { if (R.ph === 'rest') enter(R.k, 'work'); else done(); return; }
+  if (R.ph === 'rest') { $('.main', player)?.style.setProperty('--fort', 1 - R.left / R.total); return; }
   const el = $('#clk'); if (el && el.textContent !== mmss(R.left)) el.textContent = mmss(R.left);
   const b = $('#pb'); if (b && R.ph === 'work') b.style.width = `${(1 - R.left / R.total) * 100}%`;
 }
-function done() { if (!R.duck) musik.leise(2.5); R.done.add(R.steps[R.k].i); tone(520, .7, .2); buzz([60, 60, 60]); enter(R.k + 1, 'rest'); }
+function done() { R.done.add(R.steps[R.k].i); tone(520, .7, .2); buzz([60, 60, 60]); enter(R.k + 1, 'rest'); }
 const live = (t) => { $('#live').textContent = t; };
 function draw() {
   const fk = player.contains(document.activeElement) ? document.activeElement.dataset.a : '';
   const s = R.steps[R.k], e = BY[s.it.e], rest = R.ph === 'rest', reps = e.ty === 'r', first = !player.querySelector('.stage') || R.shown !== `${R.k}${s.it.e}${s.side}`;
   const top = R.steps.length > 30 ? `<div class="prog"><i><b style="width:${R.k / R.steps.length * 100}%"></b></i></div>` : `<div class="prog">${R.steps.map((_, i) => `<i><b ${i === R.k ? 'id="pb"' : ''} style="width:${i < R.k ? 100 : 0}%"></b></i>`).join('')}</div>`;
-  const pan = `<div class="t"><div><h2>${e.n}</h2><p class="soft">${rest ? (s.side === 2 ? 'Andere Seite vorbereiten' : R.k ? 'Gleich geht es weiter' : 'Mach dich bereit') : e.tip}</p></div>${s.side ? `<span class="side">Seite ${s.side} von 2</span>` : ''}</div>
-  <div class="clock" role="timer">${rest || !reps ? `<span id="clk">${mmss(R.left)}</span>` : `<button class="ic" data-a="rv" data-x="-1" aria-label="Weniger Wiederholungen">${I('minus')}</button><span>${s.it.v}</span><small>Mal</small><button class="ic" data-a="rv" data-x="1" aria-label="Mehr Wiederholungen">${I('plus')}</button>`}</div>
-  <div class="ctl"><div><button class="sq" data-a="snd" aria-label="Ton einstellen">${I(prefs().sound || prefs().voice || X.mus() ? 'snd' : 'mute')}</button><button class="sq" data-a="pv" aria-label="Zurück">${I('prev')}</button></div>
-  ${rest ? '<button class="main" data-a="skip">Los</button>' : reps ? '<button class="main" data-a="ok">Fertig</button>' : `<button class="main" data-a="pp" aria-label="${R.paused ? 'Weiter' : 'Pause'}">${I(R.paused ? 'play' : 'pause')}</button>`}
-  <div><button class="sq" data-a="nx" aria-label="Überspringen">${I('next')}</button>${rest || !reps ? '<button class="sq" data-a="p10" aria-label="10 Sekunden länger">+10 s</button>' : `<button class="sq" data-a="pp" aria-label="${R.paused ? 'Weiter' : 'Pause'}">${I(R.paused ? 'play' : 'pause')}</button>`}</div></div>`;
-  player.classList.toggle('rest', rest);
+  const lage = R.paused ? 'Pause' : !rest ? '' : s.side === 2 ? 'Seite wechseln' : R.k ? 'Gleich geht es weiter' : 'Mach dich bereit', los = R.paused || rest;
+  const pan = `<div class="t"><h2${e.n.length > 22 ? ' class="lang"' : ''}>${e.n}</h2><button class="ic" data-a="info" aria-label="Erklärung zu ${e.n}">${I('info')}</button></div>
+  <p class="lage">${[lage, s.side && !(rest && s.side === 2 && !R.paused) ? `Seite ${s.side} von 2` : ''].filter(Boolean).join(', ') || (reps ? 'In deinem Tempo' : 'Halten und ruhig atmen')}</p>
+  <div class="clock" role="timer">${reps ? `<span>${s.it.v}</span><small>Mal</small>` : `<span id="clk">${mmss(rest ? s.it.v : R.left)}</span>`}</div>
+  <div class="ctl"><button class="sq" data-a="pv" aria-label="Zurück">${I('prev')}</button>
+  <button class="main ${rest && !R.paused ? 'gleich' : ''}" data-a="${R.paused ? 'pp' : rest ? 'skip' : reps ? 'ok' : 'pp'}" style="--fort:${rest ? 1 - R.left / R.total : 0}" aria-label="${R.paused ? 'Weiter' : rest ? 'Jetzt starten' : reps ? 'Geschafft, weiter' : 'Pause'}">${rest && !R.paused ? '<svg class="vorlauf" viewBox="0 0 102 102" aria-hidden="true"><circle cx="51" cy="51" r="48"/><circle cx="51" cy="51" r="48" pathLength="100"/></svg>' : ''}${I(los ? 'play' : reps ? 'ok' : 'pause')}</button>
+  <button class="sq" data-a="nx" aria-label="Überspringen">${I('next')}</button></div>`;
   if (first) {
     stage.stop(); R.shown = `${R.k}${s.it.e}${s.side}`;
-    player.innerHTML = `<div class="stage ${s.side === 2 ? 'mir' : ''}"><img src="${pic(e.id)}" alt="${e.n}">${top}<button class="ic" style="right:12px" data-a="quit" aria-label="Training beenden">${I('x')}</button><button class="ic" style="left:12px" data-a="spin" aria-label="Figur drehen">${I('turn')}</button></div><div class="pan"></div>`;
+    player.innerHTML = `<div class="stage ${s.side === 2 ? 'mir' : ''} ${stage.st ? '' : 'bild'}"><img src="${pic(e.id)}" alt="${e.n}">${top}<button class="ic" style="right:12px" data-a="quit" aria-label="Training beenden">${I('x')}</button><button class="ic" style="left:12px" data-a="snd" aria-label="Ton einstellen">${I('snd')}</button></div><div class="pan"></div>`;
   } else $('.prog', player).outerHTML = top;
   $('.pan', player).innerHTML = pan;
-  (fk && fk !== 'quit' && fk !== 'spin' && $(`[data-a="${fk}"]`, player) || (fk === 'quit' || fk === 'spin' ? $(`[data-a="${fk}"]`, player) : $('.main', player)))?.focus({ preventScroll: true });
+  $('.stage [data-a=snd]', player).innerHTML = I(toeneAn() ? 'snd' : 'mute');
+  (/^(quit|snd|info|pv|nx)$/.test(fk) && $(`[data-a="${fk}"]`, player) || $('.main', player))?.focus({ preventScroll: true });
   const msg = `${rest ? (s.side === 2 ? 'Seite wechseln' : 'Bereit machen') : R.paused ? 'Pause' : 'Los'}: ${e.n}${s.side ? `, Seite ${s.side} von 2` : ''}, ${reps ? `${s.it.v} Wiederholungen` : `${s.it.v} Sekunden`}`; if (R.msg !== msg) { R.msg = msg; live(msg); }
-  const opt = rest ? { loop: true } : reps || e.move ? { sp: e.sp || 4 } : {};
-  if (first) stage.show($('.stage', player), e, opt).then((ok) => { if (ok && R?.paused) stage.play(false); }); else if (stage.box && stage.opt.key !== R.ph) { stage.opt = { ...opt, key: R.ph }; stage.clock = 0; }
+  const opt = reps || e.move ? { sp: e.sp || 4 } : {}; // schon beim Bereitmachen dieselbe Bewegung, dann springt beim Start nichts
+  if (first) stage.show($('.stage', player), e, opt).then((ok) => { if (!ok && R?.shown && !stage.box) $('.stage', player)?.classList.add('bild'); if (ok && R?.paused) stage.play(false); }); else stage.wechsel(opt);
+}
+const weiter = () => { if (R.paused) { R.paused = false; R.t = performance.now(); wach(toeneAn()); wake(true); musikAn(); stage.play(!calm.matches); } }; // jeder Knopf setzt auch Musik und Bewegung fort
+player.addEventListener('pointerup', () => { if (R && !R.fin && !R.paused && ac && ac.state !== 'running') wach(toeneAn()); });
+function info() {
+  const e = BY[R.steps[R.k].it.e]; R.lesen = true;
+  open(`<div class="body"><div><h2>${e.n}</h2>${e.fr ? `<p class="soft">${e.fr}</p>` : ''}</div><ol class="steps">${e.d.map((d) => `<li>${d}</li>`).join('')}</ol><div class="tip"><b>Darauf achten</b>${e.tip}</div><button class="btn o full" data-a="spin">${I('turn')}Figur drehen</button><button class="btn full" data-a="close">Weiter üben</button></div>`, 'info');
 }
 function pause(on) { if (!R || R.fin) return; R.paused = on; R.t = performance.now(); if (on) merke(); if (!on) wach(toeneAn()); stage.play(!on && !calm.matches); wake(!on); musikAn(); draw(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (R && !R.fin && !R.paused) pause(true); } else if (R && !R.paused) wake(true); });
@@ -510,10 +523,8 @@ const A = {
   dlog: (v) => { const p = del(v); render(true); toast('Eintrag gelöscht', () => { put(p.id, p); render(true); }); },
   undo: () => { toastEl.classList.remove('on'); undo?.(); },
   // Player
-  pp: () => pause(!R.paused), skip: () => { R.paused = false; stage.play(!calm.matches); enter(R.k, 'work'); }, ok: () => { R.paused = false; done(); },
-  nx: () => { R.paused = false; if (R.ph === 'rest') enter(R.k + 1, 'rest'); else enter(R.k + 1, 'rest'); }, pv: () => { R.paused = false; enter(R.ph === 'work' ? R.k : Math.max(0, R.k - 1), 'rest'); },
-  p10: () => { R.left += 10; R.total += 10; R.beep = 9; $('#clk').textContent = mmss(R.left); },
-  rv: (v, x) => { const s = R.steps[R.k], n = Math.min(60, Math.max(1, s.it.v + +x)); R.steps.forEach((y) => { if (y.i === s.i) y.it.v = n; }); const p = R.p.id && get(R.p.id); if (p && p.items[s.i]?.e === s.it.e) { const q = structuredClone(p); q.items[s.i].v = n; put(q.id, q); } draw(); },
+  info, pp: () => pause(!R.paused), skip: () => { weiter(); enter(R.k, 'work'); }, ok: () => { weiter(); done(); },
+  nx: () => { weiter(); enter(R.k + 1, 'rest'); }, pv: () => { weiter(); enter(R.ph === 'work' ? R.k : Math.max(0, R.k - 1), 'rest'); },
   snd: () => A.tonNeu(1),
   quit: () => { pause(true); open(`<div class="body"><h2>Training beenden?</h2><p class="soft">${R.done.size ? 'Was du bis jetzt geschafft hast, kommt in deinen Verlauf.' : 'Du hast noch keine Übung abgeschlossen.'}</p><div class="acts"><button class="btn o" data-a="qyes">Beenden</button><button class="btn" data-a="qno">Weiter üben</button></div></div>`, 'quit'); },
   qyes: () => { log(); if (R.done.size) { X.fertig(R); neueErfolge(prefs().week); } close(); bye(); }, qno: () => { close(); pause(false); }, bye, keep: () => { newPlan(freeName(R.p.n), R.p.items, R.p.rest); bye(); toast('Unter „Meine Pläne“ gespeichert'); },

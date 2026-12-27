@@ -46,6 +46,6 @@ export const musik = {
   start(c, v) { if (!c) return; setup(c); vol = v; clearTimeout(back); low = 1; if (!iv) { at = Math.max(at, c.currentTime + .15); iv = setInterval(() => { if (at < ac.currentTime) at = ac.currentTime + .1; while (at < ac.currentTime + 1.6) takt(); }, 300); } set(1.6); },
   stop(s = .7) { if (!iv) return; clearInterval(iv); iv = 0; clearTimeout(back); set(s); },
   volume(v) { vol = v; set(.2); },
-  leise(sek) { if (!iv) return; low = .28; set(.7); clearTimeout(back); back = setTimeout(() => { low = 1; set(1.8); }, sek * 1000); }, // für Wechsel und Ansagen
+  leise(sek) { if (!iv) return; low = .5; set(.5); clearTimeout(back); back = setTimeout(() => { low = 1; set(1); }, sek * 1000); }, // für Wechsel und Ansagen
   get pegel() { return iv ? low : 0; },
 };
