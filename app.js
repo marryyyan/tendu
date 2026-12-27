@@ -8,6 +8,7 @@ import { musik } from './musik.js';
 import { PROGRAMS } from './programm.js';
 import { abgleich } from './abgleich.js';
 import { loader, gestures } from './flow.js';
+import { tabbar } from './tabbar.js';
 import { autoUpdate, restored } from './update.js';
 import { GESICHT, HAUT, HAAR, AUGE, FRISUR, look, kennung, vorlage, STANDARD } from './look.js';
 import { eigen, standard, lade, erzeuge, KOPF } from './bilder.js';
@@ -34,17 +35,17 @@ const fav = () => new Set(prefs().fav);
 // ---------- Zustand ----------
 const F0 = () => ({ q: '', z: '', m: [], lv: [], eq: [], ty: '', g: '', fav: false, mine: level() !== null });
 let V = { tab: 'training', page: '', id: '' }, F = F0(), auto = null, pickTo = null, sheet = '';
-const TABS = { training: ['Heute', 'heute'], uebungen: ['Übungen', 'list'], wissen: ['Wissen', 'wissen'], verlauf: ['Fortschritt', 'stat'] };
+const TABS = { training: ['Heute', 'heute'], uebungen: ['Training', 'schwer'], wissen: ['Wissen', 'wissen'], verlauf: ['Fortschritt', 'stat'] };
 const toastEl = $('#toast'), main = $('#main'), dlg = $('#sheet');
 
-let gezeigt = '';
+let gezeigt = '', leisteUnten = null;
 function render(keep) {
   const y = scrollY;
   $('#nav').hidden = !!V.page;
-const nav = $('#nav'); if (!nav.firstChild) nav.innerHTML = `<div class="tabs glass"><i class="lens" aria-hidden="true"></i>${Object.entries(TABS).map(([k, [n, i]]) => `<button data-a="tab" data-v="${k}">${I(i)}<span>${n}</span></button>`).join('')}</div>`;
-  nav.style.setProperty('--i', Object.keys(TABS).indexOf(V.tab)); nav.classList.remove('min');
+  const nav = $('#nav'); leisteUnten ||= tabbar(nav, Object.entries(TABS).map(([k, [n, i]]) => [k, n, I(i)]), (v) => { last = { a: 'tab', v, x: '' }; moved = true; A.tab(v); });
+  leisteUnten.zeig(Object.keys(TABS).indexOf(V.tab)); nav.classList.remove('min');
   nav.querySelectorAll('[data-a=tab]').forEach((b) => { if (b.dataset.v === V.tab && !V.page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  const wo = V.page ? V.page + V.id + !!auto : V.tab, html = X.pages[V.page] ? X.pages[V.page]() : V.tab === 'wissen' && !V.page ? X.wissen() : V.page === 'edit' ? edit() : V.page === 'auto' ? autoPage() : V.page === 'pick' ? library(true) : V.tab === 'uebungen' ? library() : V.tab === 'verlauf' ? history() : home();
+  const wo = V.page ? V.page + V.id + !!auto : V.tab + (V.seg || ''), html = V.page === 'einheiten' ? alleEinheiten() : X.pages[V.page] ? X.pages[V.page]() : V.tab === 'wissen' && !V.page ? X.wissen() : V.page === 'edit' ? edit() : V.page === 'auto' ? autoPage() : V.page === 'pick' ? library(true) : V.tab === 'uebungen' ? training() : V.tab === 'verlauf' ? history() : home();
   if (keep && gezeigt === wo) abgleich(main, html); else main.innerHTML = html; // dieselbe Seite: nur Änderungen übernehmen
   gezeigt = wo;
   scrollTo(0, keep ? y : 0);
@@ -74,20 +75,29 @@ const week = () => { // Mo–So mit Minuten je Tag
 };
 const goalText = (n) => { const g = prefs().week; return g ? (n >= g ? `Wochenziel geschafft: ${n} von ${g}` : `${n} von ${g} Einheiten`) : `${n} ${n === 1 ? 'Einheit' : 'Einheiten'}`; };
 const tplCard = (p) => `<div class="tc"><button class="t" data-a="tpl" data-v="${p.id}"><span class="pic">${img(p.items[Math.floor(p.items.length * .6)].e)}</span><h3>${p.n}</h3><span class="soft sm">${mins(planTime(p))}, ${LEVELS[p.lv]}</span></button><button class="go" data-a="start" data-v="${p.id}" aria-label="${p.n} starten">${I('play')}</button></div>`;
+const kopfzeile = (t, davor = '', extra = '') => `<header class="large">${davor ? `<p class="soft">${davor}</p>` : ''}<h1>${t}</h1>${extra}</header>`;
+// „Heute“: ein nächster Schritt, die Woche, höchstens ein Vorschlag
 function home() {
-  const own = list('plan').sort((a, b) => b.u - a.u), lv = level(), fit = TEMPLATES.filter((t) => lv === null || t.lv <= lv).sort((a, b) => (lv === null ? 0 : b.lv - a.lv)), more = TEMPLATES.filter((t) => !fit.includes(t));
-  const mine = own.find((p) => p.items.length), top = mine || fit[0], w = week(), pr = X.hero();
-  return `<header class="large"><p class="soft">${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>Heute</h1><button class="ic glass gear" data-a="set" aria-label="Einstellungen">${I('gear')}</button></header>
-  <div class="hero"><img src="${pic('_hero')}" alt="">${pr ? `<button class="t" data-a="${pr.a}"><small>${PROGRAMS[get('prog').p].n}</small><h2>${pr.h}</h2><span>${pr.t}</span></button>${pr.b}</div>` : `<button class="t" data-a="${mine ? 'edit' : 'tpl'}" data-v="${esc(top.id)}"><h2>${esc(top.n)}</h2><span>${mins(planTime(top))}, ${top.items.length} Übungen</span></button><button class="btn" data-a="start" data-v="${esc(top.id)}">${I('play')}Training starten</button></div>`}
-  ${offen() && !R ? `<section class="sec"><button class="ban kl" data-a="wfrag">${T('weiter')}<span><b>Training fortsetzen</b><small>${esc(offen().p.n)}</small></span>${I('chev')}</button></section>` : ''}${X.monatBanner()}${X.messBanner()}<section class="sec"><div class="wk"><b>${goalText(w.n)}</b><span class="soft sm">diese Woche</span><ol aria-hidden="true">${w.d.map(([x, m]) => `<li class="${m ? 'on' : ''}${+x === +w.now ? ' now' : ''}"><i></i>${x.toLocaleDateString('de-DE', { weekday: 'short' }).slice(0, 2)}</li>`).join('')}</ol></div></section>
+  const own = list('plan').sort((a, b) => b.u - a.u), lv = level(), mine = own.find((p) => p.items.length), top = mine || vorlagen()[0], w = week(), pr = X.hero(), of = !R && offen(), ziel = prefs().week, z = zw();
+  const h = of ? { a: 'wfrag', k: 'Noch nicht fertig', h: esc(of.p.n), t: `${of.done.length} von ${of.p.items.length} Übungen geschafft`, b: `<button class="btn" data-a="wja">${I('play')}Weitermachen</button>` }
+    : pr ? { ...pr, k: PROGRAMS[get('prog').p].n } : { a: mine ? 'edit' : 'tpl', v: esc(top.id), k: 'Dein nächstes Training', h: esc(top.n), t: `${mins(planTime(top))}, ${top.items.length} Übungen`, b: `<button class="btn" data-a="start" data-v="${esc(top.id)}">${I('play')}Training starten</button>` };
+  const tipp = X.monatBanner() || X.messBanner() || install() || (!prefs().look && !prefs().lkneu ? `<button class="ban kl" data-a="figur">${T('person')}<span><b>Gestalte deine Tänzerin</b><small>Gesicht, Hautton, Frisur und Haarfarbe</small></span>${I('chev')}</button>` : '') || X.banner();
+  return `${kopfzeile('Heute', new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="ic glass gear" data-a="set" aria-label="Einstellungen">${I('gear')}</button>`)}
+  <div class="hero"><img src="${pic('_hero')}" alt=""><button class="t" data-a="${h.a}" ${h.v ? `data-v="${h.v}"` : ''}><small>${h.k}</small><h2>${h.h}</h2><span>${h.t}</span></button>${h.b}</div>
+  <button class="leise" data-a="zwickt">${I('herz')}<span>${z.length ? `Heute geschont: ${namen(z)}` : 'Zwickt heute etwas?'}</span>${I('chev')}</button>
   ${lv === null ? `<section class="sec"><header><h2>Wo stehst du gerade?</h2></header>${levelOpts()}</section>` : ''}
-  <section class="sec"><button class="ban kl" data-a="zwickt">${T('herz')}<span><b>${zw().length ? `Heute geschont: ${namen(zw())}` : 'Zwickt heute etwas?'}</b><small>${zw().length ? 'Belastende Übungen werden getauscht' : 'Tendu nimmt Rücksicht darauf'}</small></span>${I('chev')}</button></section>
-  ${!prefs().look && !prefs().lkneu ? `<section class="sec"><button class="ban kl" data-a="figur">${T('person')}<span><b>Gestalte deine Tänzerin</b><small>Gesicht, Hautton, Frisur und Haarfarbe</small></span>${I('chev')}</button></section>` : ''}${install()}${X.banner()}
-  <section class="sec"><header><h2>Neuer Plan</h2></header><div class="two"><button class="tile" data-a="auto">${I('wand')}<b>Automatisch</b><span>nach Zeit und Ziel</span></button><button class="tile" data-a="new">${I('hand')}<b>Selbst wählen</b><span>Übung für Übung</span></button></div></section>
-  <section class="sec"><header><h2>Meine Pläne</h2></header>
-  ${own.length ? own.map((p) => planRow(p, true)).join('') : '<p class="soft">Hier erscheinen deine Pläne, sobald du einen erstellst oder eine Vorlage übernimmst.</p>'}</section>
-  <section class="sec"><header><h2>${lv === null ? 'Vorlagen' : 'Vorlagen für dich'}</h2></header><div class="hs">${fit.map(tplCard).join('')}</div></section>
-  ${more.length ? `<section class="sec"><header><h2>Für später</h2></header><div class="hs">${more.map(tplCard).join('')}</div></section>` : ''}`;
+  <section class="sec"><header><h2>Diese Woche</h2><button class="mehr" data-a="tab" data-v="verlauf">Fortschritt${I('chev')}</button></header><div class="karte wk"><p><b>${w.n}</b>${ziel ? ` von ${ziel} Trainings` : w.n === 1 ? ' Training' : ' Trainings'}</p>${ziel && w.n >= ziel ? `<span class="fertig">${I('ok')}Ziel geschafft</span>` : '<span></span>'}<ol aria-hidden="true">${w.d.map(([x, m]) => `<li class="${m ? 'on' : ''}${+x === +w.now ? ' now' : ''}"><i>${m ? I('ok') : ''}</i>${x.toLocaleDateString('de-DE', { weekday: 'short' }).slice(0, 2)}</li>`).join('')}</ol></div></section>
+  ${tipp ? `<section class="sec"><header><h2>Vorschlag</h2></header>${tipp}</section>` : ''}`;
+}
+const vorlagen = () => { const lv = level(), d = (t) => (lv === null ? t.lv : t.lv <= lv ? lv - t.lv : 10 + t.lv); return [...TEMPLATES].sort((a, b) => d(a) - d(b)); }; // zuerst, was zum Level passt
+// „Training“: Pläne und Übungen
+const segment = (o, an) => `<div class="segm" role="group" aria-label="Ansicht" style="--n:${Object.keys(o).length};--i:${Object.keys(o).indexOf(an)}"><i aria-hidden="true"></i>${Object.entries(o).map(([k, n]) => `<button data-a="seg" data-v="${k}" aria-pressed="${k === an}">${n}</button>`).join('')}</div>`;
+function training() {
+  const seg = V.seg || 'plaene', own = list('plan').sort((a, b) => b.u - a.u), oben = `${kopfzeile('Training')}${segment({ plaene: 'Pläne', uebungen: 'Übungen' }, seg)}`;
+  if (seg === 'uebungen') return oben + library();
+  return `${oben}<section class="sec erste"><header><h2>Programm</h2></header>${X.progKarte()}</section>
+  <section class="sec"><header><h2>Meine Pläne</h2><button class="mehr voll" data-a="neu">${I('plus')}Neu</button></header>${own.length ? `<div class="group">${own.map((p) => planRow(p, true)).join('')}</div>` : '<button class="ban kl" data-a="neu"><span><b>Erstelle deinen ersten Plan</b><small>Automatisch nach Zeit oder Übung für Übung</small></span></button>'}</section>
+  <section class="sec"><header><h2>Vorlagen</h2></header><div class="hs">${vorlagen().map(tplCard).join('')}</div></section>`;
 }
 
 // ---------- Einrichtung ----------
@@ -152,7 +162,7 @@ function cards(pick) {
 }
 function library(pick) {
   const p = pick && get(V.id);
-  return `<div class="lib">${pick ? `<div class="head" style="padding-top:0"><button class="ic" data-a="edit" data-v="${esc(V.id)}" aria-label="Zurück zum Plan">${I('back')}</button><h1 style="font-size:1.5rem">Übungen wählen</h1></div>` : `<h1 class="w" style="padding-bottom:12px;padding-top:8px">${EX.filter((e) => !F.mine || level() === null || e.lv <= level()).length} Übungen</h1>`}
+  return `<div class="lib${pick ? '' : ' unter'}">${pick ? `<div class="head" style="padding-top:0"><button class="ic" data-a="edit" data-v="${esc(V.id)}" aria-label="Zurück zum Plan">${I('back')}</button><h1 style="font-size:1.5rem">Übungen wählen</h1></div>` : ''}
   <div class="find">${I('find')}<input id="q" type="search" placeholder="Name oder Körperteil" aria-label="Übungen suchen" value="${esc(F.q)}" autocomplete="off"><button class="ic" data-a="filter" aria-label="Alle Filter" ${nF() ? `data-n="${nF()}"` : ''}>${I('filt')}</button></div>
   <div class="chips">${level() !== null ? chip('fmine', '', 'Mein Level', F.mine) : ''}${chip('fz', '', 'Alle Ziele', !F.z && !F.fav)}${chip('ffav', '', 'Favoriten', F.fav)}${Object.entries(GOALS).map(([k, n]) => chip('fz', k, n, F.z === k)).join('')}</div></div>
   <div id="cards">${cards(pick)}</div>${pick ? `<div class="bar"><button class="btn" data-a="edit" data-v="${esc(V.id)}">Fertig, ${p.items.length} im Plan</button></div>` : ''}`;
@@ -250,14 +260,16 @@ if (web) {
   autoUpdate({ free: () => player.hidden && (flow.hidden || ob?.step === 0) && !dlg.open && !drag && !['fotos', 'quiz'].includes(V.page) && !document.getElementById('splash') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName), state: () => ({ V, F, auto, y: scrollY }) }).then(() => navigator.serviceWorker.ready).then(() => { offline = true; if (V.page === 'settings' && !dlg.open && player.hidden) render(true); }).catch(() => {});
   navigator.storage?.persist?.().catch(() => {});
 }
-const install = () => (web && !standalone ? `<section class="sec" style="padding-top:18px"><div class="inst"><b>Als App auf den Home-Bildschirm</b><span>Tippe im Browser auf Teilen und dann auf „Zum Home-Bildschirm“. Öffne die App einmal mit Internet, danach läuft sie auch ohne.</span></div></section>` : '');
+const install = () => (web && !standalone ? `<button class="ban kl" data-a="inst">${T('handy')}<span><b>Als App installieren</b><small>Auf den Home-Bildschirm, läuft auch offline</small></span>${I('chev')}</button>` : '');
+const einheit = (s, weg) => `<div class="log"><span><b>${esc(s.n)}</b><small>${new Date(s.t).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' })}, ${s.c} ${s.c === 1 ? 'Übung' : 'Übungen'}</small></span><span class="soft">${mins(s.s)}</span>${weg ? `<button class="ic soft" data-a="dlog" data-v="${esc(s.id)}" aria-label="Eintrag löschen">${I('bin')}</button>` : ''}</div>`;
+const einheiten = () => list('log').sort((a, b) => b.t - a.t);
 function history() {
-  const l = list('log').sort((a, b) => b.t - a.t), { d, now, n } = week();
-  const mx = Math.max(20, ...d.map((x) => x[1])), sum = d.reduce((a, x) => a + x[1], 0);
-  return `<div class="week"><h1>${sum ? `${sum < 1.5 ? '1 Minute' : `${Math.round(sum)} Minuten`} diese Woche` : 'Diese Woche noch frei'}</h1><p class="soft">${goalText(n)}</p><div class="days">${d.map(([x, m]) => `<div class="${+x === +now ? 'now' : ''}"><em style="font-style:normal">${m ? Math.max(1, Math.round(m)) : ''}</em><span style="height:${m / mx * 100}%"></span>${x.toLocaleDateString('de-DE', { weekday: 'short' }).slice(0, 2)}</div>`).join('')}</div></div>
+  const l = einheiten(), { d, now, n } = week(), mx = Math.max(20, ...d.map((x) => x[1])), sum = d.reduce((a, x) => a + x[1], 0);
+  return `${kopfzeile('Fortschritt')}<div class="w"><div class="karte week"><h2>Diese Woche</h2><p class="zahl"><b>${Math.round(sum)}</b> ${Math.round(sum) === 1 ? 'Minute' : 'Minuten'}</p><p class="soft">${goalText(n)}</p><div class="days">${d.map(([x, m]) => `<div class="${+x === +now ? 'now' : ''}"><em>${m ? Math.max(1, Math.round(m)) : ''}</em><span class="${m ? '' : 'leer'}" style="height:${m / mx * 100}%"></span>${x.toLocaleDateString('de-DE', { weekday: 'short' }).slice(0, 2)}</div>`).join('')}</div></div></div>
   ${X.fort()}
-  <section class="sec"><header><h2>Einheiten</h2></header>${l.length ? l.slice(0, 60).map((s) => `<div class="log"><span><b>${esc(s.n)}</b><br><span class="soft sm">${new Date(s.t).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}, ${s.c} ${s.c === 1 ? 'Übung' : 'Übungen'}</span></span><b>${mins(s.s)}</b><button class="ic soft" data-a="dlog" data-v="${esc(s.id)}" aria-label="Eintrag löschen">${I('bin')}</button></div>`).join('') : '<p class="soft">Nach deinem ersten Training steht hier, wann und wie lange du geübt hast.</p>'}</section>`;
+  <section class="sec"><header><h2>Letzte Trainings</h2>${l.length > 3 ? `<button class="mehr" data-a="alleE">Alle ${l.length}${I('chev')}</button>` : ''}</header>${l.length ? `<div class="group">${l.slice(0, 3).map((s) => einheit(s, l.length < 4)).join('')}</div>` : '<p class="soft">Nach deinem ersten Training steht hier, wann und wie lange du geübt hast.</p>'}</section>`;
 }
+const alleEinheiten = () => `<div class="head"><button class="ic" data-a="leave" aria-label="Zurück">${I('back')}</button></div><div class="w"><h1 style="padding-bottom:16px">Alle Trainings</h1><div class="group">${einheiten().slice(0, 200).map((s) => einheit(s, true)).join('')}</div></div>`;
 
 // ---------- 3D-Bühne ----------
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -390,7 +402,8 @@ function bye() { leiste(); clearInterval(R?.iv); musik.stop(); R = null; stage.s
 // ---------- Weitere Seiten ----------
 const X = seiten({ open, toast, go, render, prefs, setPrefs, esc, img, pic, mins, close, soft, $, dlg, level, farbe, amount, say, musikAn, live: (t) => live(t), V: () => V, start: (p) => start(p), offline: () => offline, pruef: () => neueErfolge(prefs().week), last: faktor, figur, probe, teile, restore: (t) => { const n = restore(t, (e) => !!BY[e]); F = F0(); figurSicher(); paint(farbe()); return n; }, backup, fokus: () => { if (!last || !dlg.open) return; const b = [...dlg.querySelectorAll('[data-a]')].find((x) => x.dataset.a === last.a && (x.dataset.v || '') === last.v); b?.focus({ preventScroll: true }); } });
 // ---------- Aktionen ----------
-const oben = () => { render(true); scrollTo(0, 0); }; // neue Auswahl von oben zeigen, Filterzeile bleibt stehen
+const stelle = {};
+const oben = () => { render(true); { const l = $('.lib.unter'); scrollTo(0, l ? Math.min(scrollY, l.offsetTop) : 0); } }; // neue Auswahl von oben zeigen, Filterzeile bleibt stehen
 // Datei sichern: Teilen-Blatt auf dem Handy, sonst als Download
 async function teile(blob, name, titel) {
   const f = new File([blob], name, { type: blob.type });
@@ -441,8 +454,12 @@ const A = {
   bok: () => { try { const n = restore($('#btext').value, (e) => !!BY[e]); F = F0(); close(); paint(farbe()); figurSicher(); render(true); toast(`Übernommen: ${n.plan} ${n.plan === 1 ? 'Plan' : 'Pläne'}, ${n.log} ${n.log === 1 ? 'Einheit' : 'Einheiten'}`); } catch { $('#berr').textContent = 'Das ist keine vollständige Sicherung. Kopiere sie noch einmal und füge den ganzen Text ein.'; } },
   spin: () => { if (!stage.st) return; stage.st.yaw += 45; stage.st.view(); stage.frame(); }, hold: () => { stage.force = !stage.run; stage.play(!stage.run); holdBtn(); }, up: (v) => move(+v, -1), down: (v) => move(+v, 1),
   lvl: () => open(`<div class="body"><h2>Mein Level</h2>${levelOpts()}</div>`, 'lvl'), setlv: (v) => { setPrefs({ level: +v }); F = F0(); if (dlg.open) soft(); else render(true); toast(`Level: ${LEVELS[v]}. Übungen und Pläne sind angepasst.`); },
-  tab: (v) => go({ tab: v, page: '' }), auto: () => { auto = null; go({ page: 'auto' }); }, aback: () => { auto = null; render(); },
-  new: () => { const id = newPlan(freeName('Mein Plan')); go({ page: 'edit', id }); }, edit: (v) => go({ page: 'edit', id: v }),
+  tab: (v) => { if (v === V.tab && !V.page) { if (scrollY > 4) return scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; } stelle[V.tab + (V.seg || '')] = scrollY; go({ tab: v, page: '' }); scrollTo(0, stelle[v + (V.seg || '')] || 0); }, // jeder Bereich merkt sich seine Stelle
+  seg: (v) => { if ((V.seg || 'plaene') === v) return; V.seg = v; render(true); scrollTo(0, 0); }, alleE: () => go({ page: 'einheiten' }),
+  neu: () => open(`<div class="body"><h2>Neuer Plan</h2><div class="group"><button class="opt st" data-a="auto">${T('wand')}<span>Automatisch<small>Nach Zeit, Ziel und Level</small></span>${I('chev')}</button><button class="opt st" data-a="new">${T('hand')}<span>Selbst wählen<small>Übung für Übung</small></span>${I('chev')}</button></div></div>`, 'neu'),
+  inst: () => open(`<div class="body"><h2>Als App installieren</h2><ol class="steps"><li>Tippe im Browser auf „Teilen“.</li><li>Wähle „Zum Home-Bildschirm“.</li><li>Öffne Tendu einmal mit Internet. Danach läuft es auch ohne.</li></ol><button class="btn full" data-a="close">Verstanden</button></div>`, 'inst'),
+  auto: () => { auto = null; close(); go({ page: 'auto' }); }, aback: () => { auto = null; render(); },
+  new: () => { close(); const id = newPlan(freeName('Mein Plan')); go({ page: 'edit', id }); }, edit: (v) => go({ page: 'edit', id: v }),
   leave: () => { const p = V.page === 'edit' && get(V.id); if (p && !p.items.length && /^Mein Plan( \d+)?$/.test(p.n)) del(p.id); go({ page: '' }); },
   tpl: (v) => { const t = plan(v); open(`<div class="body"><div><h2>${t.n}</h2><p class="soft">${ptime(t)}</p></div><div>${t.items.map((it) => `<div class="plan" style="grid-template-columns:64px 1fr auto;padding:7px 0"><span class="pic" style="height:58px">${img(it.e)}</span><b>${BY[it.e].n}</b><span class="soft sm">${amount(it)}</span></div>`).join('')}</div><div class="acts" style="position:sticky;bottom:0;background:var(--bg);padding-block:8px"><button class="btn o" data-a="copy" data-v="${v}">Übernehmen</button><button class="btn" data-a="start" data-v="${v}">${I('play')}Starten</button></div></div>`, 'tpl'); },
   copy: (v) => { const t = plan(v), id = newPlan(freeName(t.n), structuredClone(t.items), t.rest); close(); go({ page: 'edit', id }); toast('Plan übernommen, du kannst ihn frei ändern'); },
