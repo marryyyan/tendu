@@ -12,6 +12,7 @@ import { laut, wach, ruhe } from './ton.js';
 import { kamera, kameraAuf } from './kamera.js';
 import { beruehrung, finger, oeffne, auftritt, blatt, wechsel, ziffern, funken, baender, tick as ruck, huepf } from './bewegung.js';
 import { drehen } from './drehen.js';
+import { abz, neigen } from './abzeichen.js';
 import { tabbar } from './tabbar.js';
 import { autoUpdate, restored } from './update.js';
 import { GESICHT, HAUT, HAAR, AUGE, FRISUR, look, kennung, vorlage, STANDARD } from './look.js';
@@ -327,6 +328,7 @@ const stage = {
   stop() { this.tok++; this.run = false; cancelAnimationFrame(this.raf); const b = this.box; this.box = null; b?.classList.remove('on'); if (b?.bild) { b.bild.style.objectPosition = ''; b.remove(); } }, // gedrehtes Bild wird wieder zum Bild
 };
 
+neigen();
 drehen(stage, async (id) => BY[id] || (id === '_hero' ? { ...BY.attitude, cam: [72, 3], zoom: 1.02 } : (await import('./posen.js')).POSEN.find((e) => e.id === id)));
 
 // ---------- Player ----------
@@ -428,7 +430,7 @@ const urteil = (v) => `<div class="urteil" role="group" aria-label="Wie war das 
 function finish() {
   R.fin = true; clearInterval(R.iv); musik.stop(3); stage.stop(); wake(false); R.log = log(); R.last = faktor(); [523, 659, 784].forEach((f, i) => tone(f, .9, .16, i * .16)); say('Geschafft. Schön gemacht.');
   const own = R.p.prog === undefined && (!R.p.id || !get(R.p.id)), tagOk = X.fertig(R), neu = neueErfolge(prefs().week);
-  player.className = ''; player.innerHTML = `<div class="fin"><img src="${pic(neu[0]?.[3] || 'cambreseit')}" alt=""><h1 tabindex="-1">Schön getanzt!</h1><p>${esc(R.p.n)}: ${mins(R.active)}, ${R.done.size} ${R.done.size === 1 ? 'Übung' : 'Übungen'}.${tagOk ? ' Dieser Tag ist im Programm abgehakt.' : ''}</p>${neu.length ? `<div class="neu1">${I('ziel')}<span><b>Neuer Meilenstein: ${neu[0][1]}</b><small>${neu[0][2]}${neu.length > 1 ? `, dazu ${neu.length - 1} ${neu.length === 2 ? 'weiterer' : 'weitere'}` : ''}</small></span></div>` : ''}${R.log ? urteil() : ''}<button class="ffoto" data-a="knips">${I('foto')}<span><b>Fotos für deinen Vergleich</b><small>Jetzt bist du warm und gedehnt</small></span>${I('chev')}</button><button class="btn" data-a="bye">Fertig</button>${own && R.p.items.length > 1 ? '<button class="lnk" data-a="keep">Als eigenen Plan speichern</button>' : ''}</div>`; $('h1', player).focus(); [...$('.fin', player).children].forEach((k, i) => { k.style.setProperty('--i', i); }); baender(player);
+  player.className = ''; player.innerHTML = `<div class="fin">${neu.length ? `<div class="buehne neuab">${abz(neu[0][0], pic(neu[0][3]), { on: true, gross: true })}</div>` : `<img src="${pic('cambreseit')}" alt="">`}<h1 tabindex="-1">Schön getanzt!</h1><p>${esc(R.p.n)}: ${mins(R.active)}, ${R.done.size} ${R.done.size === 1 ? 'Übung' : 'Übungen'}.${tagOk ? ' Dieser Tag ist im Programm abgehakt.' : ''}</p>${neu.length ? `<div class="neu1"><span><b>Neues Abzeichen: ${neu[0][1]}</b><small>${neu[0][2]}${neu.length > 1 ? `, dazu ${neu.length - 1} ${neu.length === 2 ? 'weiterer' : 'weitere'}` : ''}</small></span></div>` : ''}${R.log ? urteil() : ''}<button class="ffoto" data-a="knips">${I('foto')}<span><b>Fotos für deinen Vergleich</b><small>Jetzt bist du warm und gedehnt</small></span>${I('chev')}</button><button class="btn" data-a="bye">Fertig</button>${own && R.p.items.length > 1 ? '<button class="lnk" data-a="keep">Als eigenen Plan speichern</button>' : ''}</div>`; $('h1', player).focus(); [...$('.fin', player).children].forEach((k, i) => { k.style.setProperty('--i', i); }); baender(player);
 }
 // iOS liest die Farbe der Statusleiste nur an einem neuen Element frisch aus, daher wird der Streifen oben jedes Mal ersetzt
 function leiste(on = true) { document.getElementById('leiste')?.remove(); if (on) { const e = document.createElement('div'); e.id = 'leiste'; document.body.append(e); } }
