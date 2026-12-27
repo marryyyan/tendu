@@ -10,7 +10,7 @@ import { abgleich } from './abgleich.js';
 import { loader, gestures, haltFest } from './flow.js';
 import { laut, wach, ruhe } from './ton.js';
 import { kamera, kameraAuf } from './kamera.js';
-import { beruehrung, finger, oeffne, auftritt, blatt, wechsel, ziffern, funken, baender, tick as ruck, huepf } from './bewegung.js';
+import { beruehrung, finger, oeffne, auftritt, blatt, wechsel, ziffern, tick as ruck, huepf } from './bewegung.js';
 import { drehen } from './drehen.js';
 import { abz, neigen } from './abzeichen.js';
 import { tabbar } from './tabbar.js';
@@ -371,16 +371,16 @@ let probeT = 0;
 const probe = () => { if (R) return; if (!(ac = wach())) return; clearTimeout(probeT); musik.start(ac, X.vol()); probeT = setTimeout(() => { if (!R) { musik.stop(2); ruhe(2500); } }, 8000); };
 const toeneAn = () => prefs().sound || prefs().voice || X.mus();
 const musikAn = () => { if (R && !R.fin && !R.paused) laut(toeneAn()); musik.stil(prefs().mstil); if (R && !R.fin && !R.paused && X.mus()) musik.start(ac, X.vol()); else musik.stop(); };
-function enter(k, ph) {
+function enter(k, ph, o = {}) { // warte: kein Countdown, es geht erst auf Antippen los. gleich: ohne Pause direkt weiter
   if (k >= R.steps.length) return finish();
-  const s = R.steps[k], e = BY[s.it.e]; Object.assign(R, { k, ph, beep: 9 }); merke();
+  const s = R.steps[k], e = BY[s.it.e]; Object.assign(R, { k, ph, beep: 9, warte: !!o.warte }); merke();
   if (ph === 'rest') { R.total = R.left = s.side === 2 ? SWITCH : k === 0 ? 6 : Math.max(5, R.p.rest); say(s.side === 2 ? 'Seite wechseln' : `${k ? 'Als Nächstes' : 'Los geht es mit'}: ${e.n}`); }
-  else { R.total = R.left = e.ty === 't' ? s.it.v : 0; tone(660, .5, .22); tone(990, .7, .12, .05); buzz(80); if (e.ty === 'r') say(`${s.it.v} Wiederholungen`); }
+  else { R.total = R.left = e.ty === 't' ? s.it.v : 0; tone(660, .5, .22); tone(990, .7, .12, .05); buzz(80); if (e.ty === 'r') say(`${o.gleich ? (s.side === 2 ? 'Seite wechseln. ' : `Als Nächstes: ${e.n}. `) : ''}${s.it.v} Wiederholungen`); }
   draw();
 }
 function tick() {
   if (!R || R.fin) return; if (!R.paused && ac && ac.state !== 'running' && performance.now() - (R.wk || 0) > 1500) { R.wk = performance.now(); ac.resume().catch(() => {}); } // Ansage oder Anruf haben den Ton angehalten
-  const n = performance.now(), d = Math.min(1.5, (n - R.t) / 1000); R.t = n; if (R.paused || R.lesen) return;
+  const n = performance.now(), d = Math.min(1.5, (n - R.t) / 1000); R.t = n; if (R.paused || R.lesen || R.warte) return;
   R.active += d; const s = R.steps[R.k], e = BY[s.it.e];
   if (R.ph === 'work' && e.ty === 'r') return;
   R.left -= d; const c = Math.ceil(R.left);
@@ -390,20 +390,26 @@ function tick() {
   const el = $('#clk'); if (el && el.textContent !== mmss(R.left)) ziffern(el, mmss(R.left), c <= 3 && c > 0);
   const b = $('#pb'); if (b && R.ph === 'work') b.style.width = `${(1 - R.left / R.total) * 100}%`;
 }
-function done() { funken($('.alle', player) || $('.main', player)); ruck(); R.done.add(R.steps[R.k].i); tone(520, .7, .2); buzz([60, 60, 60]); enter(R.k + 1, 'rest'); }
+// Nach Übungen mit Wiederholungen drängt nichts: Die nächste beginnt sofort in deinem Tempo oder wartet, wenn sie auf Zeit geht
+function naechste() {
+  const k = R.k + 1, n = R.steps[k]; if (R.ph === 'rest' || BY[R.steps[R.k].it.e].ty !== 'r' || !n) return enter(k, 'rest');
+  if (BY[n.it.e].ty === 'r') enter(k, 'work', { gleich: true }); else enter(k, 'rest', { warte: true });
+}
+function done() { ruck(); R.done.add(R.steps[R.k].i); tone(520, .7, .2); buzz([60, 60, 60]); naechste(); }
 const live = (t) => { $('#live').textContent = t; };
 function draw() {
   const fk = player.contains(document.activeElement) ? document.activeElement.dataset.a : '';
   const s = R.steps[R.k], e = BY[s.it.e], rest = R.ph === 'rest', reps = e.ty === 'r', first = !player.querySelector('.stage') || R.shown !== `${R.k}${s.it.e}${s.side}`;
   const top = R.steps.length > 30 ? `<div class="prog"><i><b style="width:${R.k / R.steps.length * 100}%"></b></i></div>` : `<div class="prog">${R.steps.map((_, i) => `<i><b ${i === R.k ? 'id="pb"' : ''} style="width:${i < R.k ? 100 : 0}%"></b></i>`).join('')}</div>`;
-  const lage = R.paused ? 'Pause' : !rest ? '' : s.side === 2 ? 'Seite wechseln' : R.k ? 'Gleich geht es weiter' : 'Mach dich bereit';
+  const lage = R.warte ? (s.side === 2 ? 'Seite wechseln, dann starten' : 'Starte, wenn du so weit bist') : R.paused ? 'Pause' : !rest ? '' : s.side === 2 ? 'Seite wechseln' : R.k ? 'Gleich geht es weiter' : 'Mach dich bereit';
+  const cd = rest && !R.paused && !R.warte, dn = R.steps[R.k + 1]; // cd: Countdown läuft, dn: was danach kommt
   const pan = `<div class="t"><h2${e.n.length > 22 ? ' class="lang"' : ''}>${e.n}</h2><button class="ic" data-a="info" aria-label="Erklärung zu ${e.n}">${I('info')}</button></div>
-  <p class="lage">${[lage, s.side && !(rest && s.side === 2 && !R.paused) ? `Seite ${s.side} von 2` : ''].filter(Boolean).join(', ') || (reps ? 'In deinem Tempo' : 'Halten und ruhig atmen')}</p>
+  <p class="lage">${[lage, s.side && !(rest && s.side === 2 && (R.warte || !R.paused)) ? `Seite ${s.side} von 2` : ''].filter(Boolean).join(', ') || (reps ? 'In deinem Tempo' : 'Halten und ruhig atmen')}</p>
   <div class="clock" role="timer">${reps ? `<span>${s.it.v}</span><small>Mal</small>` : `<span id="clk">${mmss(rest ? s.it.v : R.left)}</span>`}</div>
   <div class="ctl"><button class="sq" data-a="pv" aria-label="Zurück">${I('prev')}</button>
-  <button class="main ${rest && !R.paused ? 'gleich' : ''}" data-a="${rest && !R.paused ? 'skip' : 'pp'}" style="--fort:${rest ? R.left / R.total : 0}" aria-label="${R.paused ? 'Weiter' : rest ? 'Jetzt starten' : 'Pause'}">${rest && !R.paused ? '<svg class="vorlauf" viewBox="0 0 102 102" aria-hidden="true"><circle cx="51" cy="51" r="48"/><circle cx="51" cy="51" r="48" pathLength="100"/></svg>' : ''}${rest && !R.paused ? `<span class="zahl" id="vor" aria-hidden="true">${Math.ceil(R.left)}</span>` : I(R.paused ? 'play' : 'pause')}</button>
+  <button class="main ${cd ? 'gleich' : reps && !rest ? 'neben' : ''}" data-a="${rest && (R.warte || !R.paused) ? 'skip' : 'pp'}" style="--fort:${rest ? R.left / R.total : 0}" aria-label="${R.warte ? 'Jetzt starten' : R.paused ? 'Weiter' : rest ? 'Jetzt starten' : 'Pause'}">${cd ? '<svg class="vorlauf" viewBox="0 0 102 102" aria-hidden="true"><circle cx="51" cy="51" r="48"/><circle cx="51" cy="51" r="48" pathLength="100"/></svg>' : ''}${cd ? `<span class="zahl" id="vor" aria-hidden="true">${Math.ceil(R.left)}</span>` : I(R.paused || R.warte ? 'play' : 'pause')}</button>
   <button class="sq" data-a="nx" aria-label="Überspringen">${I('next')}</button></div>
-  ${reps ? `<button class="alle" data-a="ok"${rest ? ' style="visibility:hidden"' : ''}>Alle ${s.it.v} geschafft</button>` : ''}`; // unsichtbar beim Bereitmachen, damit beim Start nichts verrutscht
+  ${reps ? `<button class="alle" data-a="ok"${rest ? ' style="visibility:hidden"' : ''}>${dn ? `<span class="pic ${dn.side === 2 ? 'mir' : ''}"><img src="${pic(dn.it.e)}" alt=""></span>` : ''}<span><small>${dn ? 'Weiter mit' : 'Letzte Übung'}</small><b>${dn ? (s.side === 1 ? 'Andere Seite' : BY[dn.it.e].n) : 'Training abschließen'}</b></span><i class="knopf" aria-hidden="true">${I(dn ? 'chev' : 'ok')}</i></button>` : ''}`; // unsichtbar beim Bereitmachen, damit beim Start nichts verrutscht
   if (first) {
     stage.stop(); R.shown = `${R.k}${s.it.e}${s.side}`;
     player.innerHTML = `<div class="stage ${s.side === 2 ? 'mir' : ''} ${stage.st ? '' : 'bild'}"><img src="${pic(e.id)}" alt="${e.n}">${top}<button class="ic" style="right:12px" data-a="quit" aria-label="Training beenden">${I('x')}</button><button class="ic" style="left:12px" data-a="snd" aria-label="Ton einstellen">${I('snd')}</button></div><div class="pan"></div>`;
@@ -431,7 +437,7 @@ const urteil = (v) => `<div class="urteil" role="group" aria-label="Wie war das 
 function finish() {
   R.fin = true; clearInterval(R.iv); musik.stop(3); stage.stop(); wake(false); R.log = log(); R.last = faktor(); [523, 659, 784].forEach((f, i) => tone(f, .9, .16, i * .16)); say('Geschafft. Schön gemacht.');
   const own = R.p.prog === undefined && (!R.p.id || !get(R.p.id)), tagOk = X.fertig(R), neu = neueErfolge(prefs().week);
-  player.className = ''; player.innerHTML = `<div class="fin">${neu.length ? `<div class="buehne neuab">${abz(neu[0][0], pic(neu[0][3]), { on: true, gross: true })}</div>` : `<img src="${pic('cambreseit')}" alt="">`}<h1 tabindex="-1">Schön getanzt!</h1><p>${esc(R.p.n)}: ${mins(R.active)}, ${R.done.size} ${R.done.size === 1 ? 'Übung' : 'Übungen'}.${tagOk ? ' Dieser Tag ist im Programm abgehakt.' : ''}</p>${neu.length ? `<div class="neu1"><span><b>Neues Abzeichen: ${neu[0][1]}</b><small>${neu[0][2]}${neu.length > 1 ? `, dazu ${neu.length - 1} ${neu.length === 2 ? 'weiterer' : 'weitere'}` : ''}</small></span></div>` : ''}${R.log ? urteil() : ''}<button class="ffoto" data-a="knips">${I('foto')}<span><b>Fotos für deinen Vergleich</b><small>Jetzt bist du warm und gedehnt</small></span>${I('chev')}</button><button class="btn" data-a="bye">Fertig</button>${own && R.p.items.length > 1 ? '<button class="lnk" data-a="keep">Als eigenen Plan speichern</button>' : ''}</div>`; $('h1', player).focus(); [...$('.fin', player).children].forEach((k, i) => { k.style.setProperty('--i', i); }); baender(player);
+  player.className = ''; player.innerHTML = `<div class="fin">${neu.length ? `<div class="buehne neuab">${abz(neu[0][0], pic(neu[0][3]), { on: true, gross: true })}</div>` : `<img src="${pic('cambreseit')}" alt="">`}<h1 tabindex="-1">Schön getanzt!</h1><p>${esc(R.p.n)}: ${mins(R.active)}, ${R.done.size} ${R.done.size === 1 ? 'Übung' : 'Übungen'}.${tagOk ? ' Dieser Tag ist im Programm abgehakt.' : ''}</p>${neu.length ? `<div class="neu1"><span><b>Neues Abzeichen: ${neu[0][1]}</b><small>${neu[0][2]}${neu.length > 1 ? `, dazu ${neu.length - 1} ${neu.length === 2 ? 'weiterer' : 'weitere'}` : ''}</small></span></div>` : ''}${R.log ? urteil() : ''}<button class="ffoto" data-a="knips">${I('foto')}<span><b>Fotos für deinen Vergleich</b><small>Jetzt bist du warm und gedehnt</small></span>${I('chev')}</button><button class="btn" data-a="bye">Fertig</button>${own && R.p.items.length > 1 ? '<button class="lnk" data-a="keep">Als eigenen Plan speichern</button>' : ''}</div>`; $('h1', player).focus(); [...$('.fin', player).children].forEach((k, i) => { k.style.setProperty('--i', i); });
 }
 // iOS liest die Farbe der Statusleiste nur an einem neuen Element frisch aus, daher wird der Streifen oben jedes Mal ersetzt
 function leiste(on = true) { document.getElementById('leiste')?.remove(); if (on) { const e = document.createElement('div'); e.id = 'leiste'; document.body.append(e); } }
@@ -543,8 +549,8 @@ const A = {
   dlog: (v) => { const p = del(v); render(true); toast('Eintrag gelöscht', () => { put(p.id, p); render(true); }); },
   undo: () => { toastEl.classList.remove('on'); undo?.(); },
   // Player
-  info, pp: () => pause(!R.paused), skip: () => { weiter(); enter(R.k, 'work'); }, ok: () => { weiter(); done(); },
-  nx: () => { weiter(); enter(R.k + 1, 'rest'); }, pv: () => { weiter(); enter(R.ph === 'work' ? R.k : Math.max(0, R.k - 1), 'rest'); },
+  info, pp: () => pause(!R.paused), skip: () => { weiter(); enter(R.k, 'work'); }, ok: () => { if (R.ph !== 'work') return; weiter(); done(); },
+  nx: () => { weiter(); naechste(); }, pv: () => { weiter(); enter(R.ph === 'work' ? R.k : Math.max(0, R.k - 1), 'rest'); },
   snd: () => A.tonNeu(1),
   quit: () => { pause(true); open(`<div class="body"><h2>Training beenden?</h2><p class="soft">${R.done.size ? 'Was du bis jetzt geschafft hast, kommt in deinen Verlauf.' : 'Du hast noch keine Übung abgeschlossen.'}</p><div class="acts"><button class="btn o" data-a="qyes">Beenden</button><button class="btn" data-a="qno">Weiter üben</button></div></div>`, 'quit'); },
   qyes: () => { log(); if (R.done.size) { X.fertig(R); neueErfolge(prefs().week); } close(); bye(); }, qno: () => { close(); pause(false); }, bye, keep: () => { newPlan(freeName(R.p.n), R.p.items, R.p.rest); bye(); toast('Unter „Meine Pläne“ gespeichert'); },

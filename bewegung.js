@@ -1,4 +1,4 @@
-// Bewegungssprache von Tendu: Alles federt gleich, Berührungen leuchten am Finger auf, Geschafftes wird gefeiert.
+// Bewegungssprache von Tendu: Alles federt gleich, Berührungen leuchten am Finger auf.
 // Bei „Bewegung reduzieren“ passiert nichts davon.
 export const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
 const FEDER = CSS.supports?.('transition-timing-function', 'linear(0, 1)') ? 'linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1)' : 'cubic-bezier(.3,1.5,.5,1)';
@@ -49,22 +49,3 @@ export function ziffern(el, neu, eilig) { // nur die Ziffer, die sich ändert, r
   if (eilig) spiel(el, [{ transform: 'scale(1.16)' }, { transform: 'none' }], { duration: 520 });
 }
 export const huepf = (el) => spiel(el, [{ transform: 'scale(.7)' }, { transform: 'none' }], { duration: 700, easing: FEDER });
-
-// ---------- Feiern ----------
-const FARBEN = ['var(--pop)', 'var(--act)', 'var(--pale)', '#fff'];
-function ebene() { const d = document.querySelector('dialog[open]') || document.body, l = document.createElement('div'); l.className = 'feier'; l.setAttribute('aria-hidden', 'true'); d.append(l); return l; }
-export function funken(el, n = 14) { // springt aus einem Knopf
-  if (ruhig.matches || !el) return; const r = el.getBoundingClientRect(), l = ebene(), o = l.getBoundingClientRect(), x = r.left + r.width / 2 - o.left, y = r.top + r.height / 2 - o.top, g = Math.min(70, r.width / 2);
-  const ring = document.createElement('i'); ring.className = 'welle'; ring.style.cssText = `left:${x}px;top:${y}px;width:${g * 2}px;height:${g * 2}px`; l.append(ring); spiel(ring, [{ transform: 'translate(-50%,-50%) scale(.9)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(2.3)', opacity: 0 }], { duration: 620 });
-  for (let i = 0; i < n; i++) { const p = document.createElement('i'), a = i / n * 6.283 + Math.random() * .4, w = g + 34 + Math.random() * 60; p.style.cssText = `left:${x}px;top:${y}px;width:${4 + Math.random() * 3}px;height:${12 + Math.random() * 10}px;background:${FARBEN[i % 3]}`; l.append(p); const dreh = `rotate(${a * 57.3 + 90}deg)`; spiel(p, [{ transform: `translate(-50%,-50%) translate(${Math.cos(a) * g * .8}px,${Math.sin(a) * g * .8}px) ${dreh} scaleY(.2)`, opacity: 1 }, { opacity: 1, offset: .55 }, { transform: `translate(-50%,-50%) translate(${Math.cos(a) * w}px,${Math.sin(a) * w}px) ${dreh} scaleY(.5)`, opacity: 0 }], { duration: 620 + Math.random() * 220 }); }
-  setTimeout(() => l.remove(), 950);
-}
-export function baender(ziel) { // Satinbänder und Konfetti am Ende des Trainings
-  if (ruhig.matches) return; const c = document.createElement('canvas'), k = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight, s = getComputedStyle(document.documentElement), F = ['--pop', '--wine', '--pale'].map((n) => s.getPropertyValue(n).trim());
-  c.className = 'feier'; c.setAttribute('aria-hidden', 'true'); c.width = W * k; c.height = H * k; ziel.append(c); const x = c.getContext('2d'); x.scale(k, k); x.lineCap = 'round';
-  const T = [...Array(64)].map((_, i) => { const links = i % 2, a = links ? -1.15 + Math.random() * .5 : -1.99 - Math.random() * .5, v = 520 + Math.random() * 620; return { x: links ? -10 : W + 10, y: H * .72, vx: Math.cos(a) * v * (W / 390), vy: Math.sin(a) * v, f: F[i % 3], l: i % 5 ? 0 : 60 + Math.random() * 50, d: Math.random() * 6, w: 5 + Math.random() * 5, s: 2 + Math.random() * 5 }; });
-  let t = performance.now(); const start = t, f = () => { const n = performance.now(), d = Math.min(.04, (n - t) / 1000), alt = (n - start) / 1000; t = n; if (alt > 4.2 || !c.isConnected) return c.remove(); x.clearRect(0, 0, W, H); x.globalAlpha = Math.min(1, (4.2 - alt) / .9);
-    for (const p of T) { p.vy += 620 * d; p.vx *= .985; if (p.vy > 170) p.vy = 170; p.x += p.vx * d + Math.sin(n / 260 + p.d) * .9; p.y += p.vy * d; p.d += p.s * d; x.fillStyle = x.strokeStyle = p.f;
-      if (p.l) { x.lineWidth = 5; x.beginPath(); for (let j = 0; j <= 14; j++) { const q = j / 14, X = p.x + Math.sin(q * 7 + p.d * 1.6) * 11, Y = p.y - q * p.l; if (j) x.lineTo(X, Y); else x.moveTo(X, Y); } x.stroke(); } else { x.save(); x.translate(p.x, p.y); x.rotate(p.d); x.scale(1, Math.cos(p.d * 1.7)); x.beginPath(); x.roundRect?.(-p.w / 2, -p.w * .8, p.w, p.w * 1.6, 2); x.fill(); x.restore(); } }
-    requestAnimationFrame(f); }; f();
-}
