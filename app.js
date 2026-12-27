@@ -81,6 +81,7 @@ const week = () => { // Mo–So mit Minuten je Tag
   const d = Array.from({ length: 7 }, (_, i) => { const x = new Date(mon); x.setDate(x.getDate() + i); return [x, l.filter((s) => +day(s.t) === +x).reduce((a, s) => a + s.s, 0) / 60]; });
   return { d, now, n: l.filter((s) => day(s.t) >= mon).length };
 };
+const pillen = (...l) => `<span class="pillen">${l.map(([i, t]) => `<span>${I(i)}${t}</span>`).join('<span class="vh">, </span>')}</span>`;
 const goalText = (n) => { const g = prefs().week; return g ? (n >= g ? `Wochenziel geschafft: ${n} von ${g}` : `${n} von ${g} Einheiten`) : `${n} ${n === 1 ? 'Einheit' : 'Einheiten'}`; };
 const tplCard = (p) => `<div class="tc"><button class="t" data-a="tpl" data-v="${p.id}"><span class="pic">${img(p.items[Math.floor(p.items.length * .6)].e)}</span><h3>${p.n}</h3><span class="soft sm">${mins(planTime(p))}, ${LEVELS[p.lv]}</span></button><button class="go" data-a="start" data-v="${p.id}" aria-label="${p.n} starten">${I('play')}</button></div>`;
 const kopfzeile = (t, davor = '', extra = '') => `<header class="large">${davor ? `<p class="soft">${davor}</p>` : ''}<h1>${t}</h1>${extra}</header>`;
@@ -90,11 +91,11 @@ const uebungDesTages = () => { const l = EX.filter((e) => e.lv <= (level() ?? 0)
 // „Heute“: der nächste Schritt, etwas Kurzes, die Woche, Übung und Wort des Tages, höchstens ein Vorschlag
 function home() {
   const own = list('plan').sort((a, b) => b.u - a.u), lv = level(), mine = own.find((p) => p.items.length), top = mine || vorlagen()[0], w = week(), pr = X.hero(), of = !R && offen(), ziel = prefs().week, z = zw(), ue = uebungDesTages();
-  const h = of ? { a: 'wfrag', k: 'Noch nicht fertig', h: esc(of.p.n), t: `${of.done.length} von ${of.p.items.length} Übungen geschafft`, b: `<button class="btn" data-a="wja">${I('play')}Weitermachen</button>` }
-    : pr ? { ...pr, k: PROGRAMS[get('prog').p].n } : { a: mine ? 'edit' : 'tpl', v: esc(top.id), k: 'Dein nächstes Training', h: esc(top.n), t: `${mins(planTime(top))}, ${top.items.length} Übungen`, b: `<button class="btn" data-a="start" data-v="${esc(top.id)}">${I('play')}Training starten</button>` };
+  const h = of ? { a: 'wfrag', k: 'Noch nicht fertig', h: esc(of.p.n), t: pillen(['ok', `${of.done.length} von ${of.p.items.length} Übungen`]), b: `<button class="btn" data-a="wja">${I('play')}Weitermachen</button>` }
+    : pr ? { ...pr, k: PROGRAMS[get('prog').p].n } : { a: mine ? 'edit' : 'tpl', v: esc(top.id), h: esc(top.n), t: pillen(['uhr', mins(planTime(top)).replace('.', '')], ['schwer', `${top.items.length} ${top.items.length === 1 ? 'Übung' : 'Übungen'}`]), b: `<button class="btn" data-a="start" data-v="${esc(top.id)}">${I('play')}Training starten</button>` };
   const tipp = (prefs().ort ? '' : `<button class="ban kl" data-a="ort">${T('schwer')}<span><b>Wo trainierst du?</b><small>Im Gym oder zuhause, deine Pläne richten sich danach</small></span>${I('chev')}</button>`) || X.monatBanner() || X.messBanner() || install() || (!prefs().look && !prefs().lkneu ? `<button class="ban kl" data-a="figur">${T('person')}<span><b>Gestalte deine Tänzerin</b><small>Gesicht, Hautton, Frisur und Haarfarbe</small></span>${I('chev')}</button>` : '') || X.banner();
   return `${kopfzeile('Heute', new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="ic glass gear" data-a="set" aria-label="Einstellungen">${I('gear')}</button>`)}
-  <div class="hero"><img src="${pic('_hero')}" alt=""><button class="t" data-a="${h.a}" ${h.v ? `data-v="${h.v}"` : ''}><small>${h.k}</small><h2>${h.h}</h2><span>${h.t}</span></button>${h.b}</div>
+  <div class="hero"><img src="${pic('_hero')}" alt=""><button class="t" data-a="${h.a}" ${h.v ? `data-v="${h.v}"` : ''}>${h.k ? `<small>${h.k}</small>` : ''}<h2>${h.h}</h2><span>${h.t}</span></button>${h.b}</div>
   <button class="leise" data-a="zwickt">${I('herz')}<span>${z.length ? `Heute geschont: ${namen(z)}` : 'Zwickt heute etwas?'}</span>${I('chev')}</button>
   ${lv === null ? `<section class="sec"><header><h2>Wo stehst du gerade?</h2></header>${levelOpts()}</section>` : ''}
   <section class="sec"><header><h2>Kurz zwischendurch</h2></header><div class="hs">${kurz().map(tplCard).join('')}</div></section>
@@ -150,7 +151,7 @@ async function finishFlow() {
   const opt = { ...autoOpts(), fav: fav() }, n = EX.filter((e) => e.lv <= o.level && e.eq.every((q) => o.eq.includes(q))).length; let plan;
   const ok = await loader(flow, { title: 'Dein Plan wird zusammengestellt', ms: 4200, steps: [{ t: `Level „${LEVELS[o.level]}“ einstellen` }, { t: `Aus ${n} passenden Übungen auswählen`, run: () => { plan = generate(opt); } }, { t: 'Aufwärmen und Ausklang einplanen', run: () => preload(plan ? plan.items.map((i) => i.e) : []) }, { t: 'Tänzerin vorbereiten', run: () => stage.load() }] });
   if (!ok) return;
-  const id = newPlan(freeName('Mein Startplan'), plan.items, plan.rest), p = get(id); V = { tab: 'training', page: '', id }; render(true);
+  const id = newPlan(freeName('Ballett-Basis'), plan.items, plan.rest), p = get(id); V = { tab: 'training', page: '', id }; render(true);
   flow.innerHTML = `<div class="fb in done"><span class="okc">${I('ok')}</span><h1>Dein Plan ist fertig</h1><p class="soft">${ptime(p)}, ${o.week === 7 ? 'jeden Tag' : `${o.week} Mal pro Woche`}</p><ol class="plist">${p.items.map((it) => `<li><span class="pic">${img(it.e)}</span><b>${BY[it.e].n}</b><span class="soft sm">${amount(it)}</span></li>`).join('')}</ol></div>
   <div class="fa"><button class="btn full" data-a="fstart" data-v="${id}">${I('play')}Jetzt starten</button><button class="btn o full" data-a="fhome">Zur Übersicht</button></div>`;
   const h = $('h1', flow); h.tabIndex = -1; h.focus({ preventScroll: true });
@@ -211,6 +212,9 @@ function toast(t, u) { const b = toastEl; undo = u; b.classList.toggle('hi', V.p
 
 // ---------- Plan-Editor ----------
 const newPlan = (n, items = [], rest = 8) => { const id = uid('plan-'); put(id, { k: 'plan', n, items, rest }); return id; };
+// Der erste Plan hieß bis 2.3 „Mein Startplan“
+const neuName = (n) => (/^Mein Startplan( \d+)?$/.test(n) ? n.replace('Mein Startplan', 'Ballett-Basis') : n);
+for (const v of Object.values(S.items)) if (v?.n && (v.k === 'plan' || v.k === 'log')) v.n = neuName(v.n);
 const freeName = (n) => { const h = new Set(list('plan').map((p) => p.n)); let x = n, i = 2; while (h.has(x)) x = `${n} ${i++}`; return x; };
 const rows = (p, a = '') => p.items.map((it, i) => { const e = BY[it.e]; return `<div class="row" data-i="${i}"><button class="grip" aria-label="${e.n} verschieben, Pfeiltasten nutzen" data-g="${i}">${I('grip')}</button><button class="pic" data-a="ex" data-v="${it.e}" aria-label="${e.n} ansehen">${img(it.e)}</button>
   <span class="nm">${e.n}</span><button class="ic more" data-a="rowm" data-v="${i}" aria-label="${e.n}: weitere Aktionen">${I('more')}</button>
@@ -333,7 +337,7 @@ const say = (t) => { if (!prefs().voice || !window.speechSynthesis) return; try 
 async function wake(on) { try { if (on && !lock) { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); } else if (!on) { await lock?.release(); lock = null; } } catch { lock = null; } }
 // Laufendes Training merken, damit es weitergeht, falls das Handy die App beendet
 const WK = 'tendu.weiter';
-const offen = () => { try { const w = JSON.parse(localStorage.getItem(WK)); return w && Array.isArray(w.p?.items) && w.p.items.length && w.p.items.every((i) => BY[i?.e] && i.v > 0) && Array.isArray(w.done) && w.k >= 0 ? w : null; } catch { return null; } };
+const offen = () => { try { const w = JSON.parse(localStorage.getItem(WK)); if (w?.p?.n) w.p.n = neuName(w.p.n); return w && Array.isArray(w.p?.items) && w.p.items.length && w.p.items.every((i) => BY[i?.e] && i.v > 0) && Array.isArray(w.done) && w.k >= 0 ? w : null; } catch { return null; } };
 const vergiss = () => { try { localStorage.removeItem(WK); } catch { /* egal */ } };
 function merke() { if (!R || R.fin || (!R.k && !R.done.size)) return; const items = R.p.items.map((it, i) => ({ ...it, v: R.steps.find((s) => s.i === i).it.v })); try { localStorage.setItem(WK, JSON.stringify({ p: { ...R.p, items }, k: R.k, done: [...R.done], active: R.active, u: Date.now() })); } catch { /* egal */ } }
 const eintrag = (w) => { if (w.active > 30 && w.done.length) { const id = uid('log-'); put(id, { k: 'log', n: String(w.p.n), t: w.u, s: Math.round(w.active), c: w.done.length }); return id; } };
@@ -379,28 +383,29 @@ function tick() {
   R.left -= d; const c = Math.ceil(R.left);
   if (c <= 3 && c > 0 && c < R.beep) { R.beep = c; tone(440, .12, .16); }
   if (R.left <= 0) { if (R.ph === 'rest') enter(R.k, 'work'); else done(); return; }
-  if (R.ph === 'rest') { $('.main', player)?.style.setProperty('--fort', 1 - R.left / R.total); return; }
+  if (R.ph === 'rest') { $('.main', player)?.style.setProperty('--fort', R.left / R.total); const v = $('#vor'); if (v && v.textContent !== String(c)) ziffern(v, String(c), c <= 3); return; }
   const el = $('#clk'); if (el && el.textContent !== mmss(R.left)) ziffern(el, mmss(R.left), c <= 3 && c > 0);
   const b = $('#pb'); if (b && R.ph === 'work') b.style.width = `${(1 - R.left / R.total) * 100}%`;
 }
-function done() { funken($('.main', player)); ruck(); R.done.add(R.steps[R.k].i); tone(520, .7, .2); buzz([60, 60, 60]); enter(R.k + 1, 'rest'); }
+function done() { funken($('.alle', player) || $('.main', player)); ruck(); R.done.add(R.steps[R.k].i); tone(520, .7, .2); buzz([60, 60, 60]); enter(R.k + 1, 'rest'); }
 const live = (t) => { $('#live').textContent = t; };
 function draw() {
   const fk = player.contains(document.activeElement) ? document.activeElement.dataset.a : '';
   const s = R.steps[R.k], e = BY[s.it.e], rest = R.ph === 'rest', reps = e.ty === 'r', first = !player.querySelector('.stage') || R.shown !== `${R.k}${s.it.e}${s.side}`;
   const top = R.steps.length > 30 ? `<div class="prog"><i><b style="width:${R.k / R.steps.length * 100}%"></b></i></div>` : `<div class="prog">${R.steps.map((_, i) => `<i><b ${i === R.k ? 'id="pb"' : ''} style="width:${i < R.k ? 100 : 0}%"></b></i>`).join('')}</div>`;
-  const lage = R.paused ? 'Pause' : !rest ? '' : s.side === 2 ? 'Seite wechseln' : R.k ? 'Gleich geht es weiter' : 'Mach dich bereit', los = R.paused || rest;
+  const lage = R.paused ? 'Pause' : !rest ? '' : s.side === 2 ? 'Seite wechseln' : R.k ? 'Gleich geht es weiter' : 'Mach dich bereit';
   const pan = `<div class="t"><h2${e.n.length > 22 ? ' class="lang"' : ''}>${e.n}</h2><button class="ic" data-a="info" aria-label="Erklärung zu ${e.n}">${I('info')}</button></div>
   <p class="lage">${[lage, s.side && !(rest && s.side === 2 && !R.paused) ? `Seite ${s.side} von 2` : ''].filter(Boolean).join(', ') || (reps ? 'In deinem Tempo' : 'Halten und ruhig atmen')}</p>
   <div class="clock" role="timer">${reps ? `<span>${s.it.v}</span><small>Mal</small>` : `<span id="clk">${mmss(rest ? s.it.v : R.left)}</span>`}</div>
   <div class="ctl"><button class="sq" data-a="pv" aria-label="Zurück">${I('prev')}</button>
-  <button class="main ${rest && !R.paused ? 'gleich' : ''}" data-a="${R.paused ? 'pp' : rest ? 'skip' : reps ? 'ok' : 'pp'}" style="--fort:${rest ? 1 - R.left / R.total : 0}" aria-label="${R.paused ? 'Weiter' : rest ? 'Jetzt starten' : reps ? 'Geschafft, weiter' : 'Pause'}">${rest && !R.paused ? '<svg class="vorlauf" viewBox="0 0 102 102" aria-hidden="true"><circle cx="51" cy="51" r="48"/><circle cx="51" cy="51" r="48" pathLength="100"/></svg>' : ''}${I(los ? 'play' : reps ? 'ok' : 'pause')}</button>
-  <button class="sq" data-a="nx" aria-label="Überspringen">${I('next')}</button></div>`;
+  <button class="main ${rest && !R.paused ? 'gleich' : ''}" data-a="${rest && !R.paused ? 'skip' : 'pp'}" style="--fort:${rest ? R.left / R.total : 0}" aria-label="${R.paused ? 'Weiter' : rest ? 'Jetzt starten' : 'Pause'}">${rest && !R.paused ? '<svg class="vorlauf" viewBox="0 0 102 102" aria-hidden="true"><circle cx="51" cy="51" r="48"/><circle cx="51" cy="51" r="48" pathLength="100"/></svg>' : ''}${rest && !R.paused ? `<span class="zahl" id="vor" aria-hidden="true">${Math.ceil(R.left)}</span>` : I(R.paused ? 'play' : 'pause')}</button>
+  <button class="sq" data-a="nx" aria-label="Überspringen">${I('next')}</button></div>
+  ${reps ? `<button class="alle" data-a="ok"${rest ? ' style="visibility:hidden"' : ''}>Alle ${s.it.v} geschafft</button>` : ''}`; // unsichtbar beim Bereitmachen, damit beim Start nichts verrutscht
   if (first) {
     stage.stop(); R.shown = `${R.k}${s.it.e}${s.side}`;
     player.innerHTML = `<div class="stage ${s.side === 2 ? 'mir' : ''} ${stage.st ? '' : 'bild'}"><img src="${pic(e.id)}" alt="${e.n}">${top}<button class="ic" style="right:12px" data-a="quit" aria-label="Training beenden">${I('x')}</button><button class="ic" style="left:12px" data-a="snd" aria-label="Ton einstellen">${I('snd')}</button></div><div class="pan"></div>`;
   } else $('.prog', player).outerHTML = top;
-  const altN = $('.pan h2', player)?.textContent; $('.pan', player).innerHTML = pan; if (first && altN !== e.n) wechsel($('.pan', player)); else if (!first) huepf($('.main svg:last-child', player));
+  const altN = $('.pan h2', player)?.textContent; $('.pan', player).innerHTML = pan; if (first && altN !== e.n) wechsel($('.pan', player)); else if (!first) huepf($('.main>:last-child', player));
   $('.stage [data-a=snd]', player).innerHTML = I(toeneAn() ? 'snd' : 'mute');
   (/^(quit|snd|info|pv|nx)$/.test(fk) && $(`[data-a="${fk}"]`, player) || $('.main', player))?.focus({ preventScroll: true });
   const msg = `${rest ? (s.side === 2 ? 'Seite wechseln' : 'Bereit machen') : R.paused ? 'Pause' : 'Los'}: ${e.n}${s.side ? `, Seite ${s.side} von 2` : ''}, ${reps ? `${s.it.v} Wiederholungen` : `${s.it.v} Sekunden`}`; if (R.msg !== msg) { R.msg = msg; live(msg); }

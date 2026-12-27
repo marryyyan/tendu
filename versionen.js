@@ -1,5 +1,6 @@
 // Steht ganz unten in den Einstellungen. Bei jeder Veröffentlichung oben eine Version ergänzen: Nummer, Datum, was neu ist.
 export const VERSIONEN = [
+  ['2.3.1', '2026-12-27', ['Beim Bereitmachen zählt der Timer im Kreis herunter', 'Während der Übung steht dort Pause, der Haken ist weg', 'Karte auf „Heute“: Zeit und Übungen als Pillen, der erste Plan heißt jetzt Ballett-Basis']],
   ['2.3', '2026-12-27', ['Zierlichere Tänzerinnen: schmalere Schultern und Hüfte, natürliche Taille']],
   ['2.2.2', '2026-12-27', ['Schwarz-Weiß ist jetzt die Standardfarbe, auch beim App-Symbol']],
   ['2.2.1', '2026-12-27', ['In Schwarz-Weiß trägt die Tänzerin jetzt Schwarz und Anthrazit mit rosa Schuhen', 'Farbwelten heißen einfach nach ihrer Farbe']],

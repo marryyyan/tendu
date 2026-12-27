@@ -43,7 +43,7 @@ main{max-width:760px;margin:auto;min-height:100%;padding-bottom:calc(120px + var
 /* Startseite */
 .large{padding:calc(14px + var(--top)) 20px 12px}.large h1{font-size:clamp(2rem,9vw,2.6rem)}
 .hero{position:relative;margin:0 16px;border-radius:26px;background:var(--field);overflow:hidden;padding:20px;display:flex;flex-direction:column;justify-content:space-between;color:light-dark(var(--dark),var(--dark))}
-.hero img{align-self:center;order:1;width:min(84%,300px);aspect-ratio:1;margin:-10px 0 12px}.hero .btn{order:2}
+.hero img{align-self:center;order:1;width:min(84%,300px);aspect-ratio:1;margin:6px 0 12px}.hero .btn{order:2}
 .hero .t{position:relative;text-align:left;display:grid;gap:2px;justify-items:start}.hero h2{font-size:1.75rem;line-height:1.15;max-width:10em;margin:2px 0 4px}.hero .btn{position:relative;background:var(--wine);color:#fff}.btn svg{width:20px;height:20px}.i.voll{fill:currentColor;stroke-width:1.5}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{text-align:left;background:var(--pink);border-radius:20px;padding:16px;display:grid;gap:2px}.tile svg{color:var(--act);margin-bottom:8px}.tile span{color:var(--soft);font-size:.9375rem}
@@ -257,3 +257,5 @@ a.btn{text-decoration:none}.fh2{margin-top:22px}
 /* Odile: Rosa nur als Akzent */
 :root[data-farbe=odile] :is(.pbar i,.fp i,.sw [aria-checked=true] i,.days span:not(.leer),.wk .on i){background:var(--pop)}:root[data-farbe=odile] .vorlauf circle+circle{stroke:var(--pop)}:root[data-farbe=odile] .rng::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--pop) var(--p),var(--line) var(--p))}
 :root[data-farbe=odile] dialog::backdrop{background:#0b0b0b80}
+.ctl .main .zahl{font:500 2.125rem/1 var(--disp);font-variant-numeric:lining-nums tabular-nums}.alle{min-height:48px;padding:0 22px;margin-top:12px;border-radius:24px;font-weight:600;background:color-mix(in srgb,var(--ink) 8%,#0000)}@media(max-height:620px){.ctl .main .zahl{font-size:1.625rem}.alle{min-height:44px;margin-top:6px}}
+.pillen{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.pillen>span:not(.vh){display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 13px 0 10px;border-radius:17px;background:#ffffffb8;font-size:.9375rem;font-weight:600;white-space:nowrap}.pillen svg{width:18px;height:18px}
