@@ -1,5 +1,6 @@
 // Steht ganz unten in den Einstellungen. Bei jeder Veröffentlichung oben eine Version ergänzen: Nummer, Datum, was neu ist.
 export const VERSIONEN = [
+  ['2.8.1', '2026-12-27', ['Keine große Lücke mehr über dem Suchfeld bei den Übungen']],
   ['2.8', '2026-12-27', ['Tendu zurücksetzen: in den Einstellungen unter „Deine Daten“ alles löschen und neu beginnen', 'Hinweise und Kamera passen jetzt zur gewählten Farbwelt', 'Level wählen sieht aus wie die anderen Auswahlen', 'Überall heißt es jetzt „Training“', 'Aufgeräumt: Abzeichen auf einer Linie, bessere Ansicht auf kleinen Handys']],
   ['2.7.1', '2026-12-27', ['Der aktuelle Schritt ist oben in der Anzeige rosa']],
   ['2.7', '2026-12-27', ['Der Abschluss nach dem Training ist aufgeräumt: erst feiern, dann Rückmeldung und Fotos', 'Die Karte mit der nächsten Übung steht jetzt bei jeder Übung', 'Kein grauer Balken mehr am oberen Rand', 'Die Figur hat bei jeder Übung denselben Abstand zum Rand und dieselbe Größe']],
