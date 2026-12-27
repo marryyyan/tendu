@@ -285,3 +285,5 @@ a.btn{text-decoration:none}.fh2{margin-top:22px}
 .clock.los{cursor:pointer}.ctl .main>*,.alle>*{pointer-events:none}.alle .knopf{transition:background-color .3s,color .3s}.alle.ruht .knopf{background:color-mix(in srgb,var(--ink) 8%,#0000);color:var(--ink)}
 .fin .urteil{display:grid;gap:14px;margin:12px 0 24px}.fin .urteil>div{margin:0}.fin .urteil #utext{min-height:3em}
 body:has(#player.ende:not([hidden])) #leiste{z-index:21;background-color:light-dark(#fff,var(--dark))}
+/* Schrittanzeige: der aktuelle Schritt ist rosa, bei Übungen auf Zeit füllt er sich */
+#player .prog .jetzt{background:color-mix(in srgb,var(--pop) 40%,#0000)}#player .prog .jetzt.voll,#player .prog .jetzt b,#player .prog .lang b{background:var(--pop)}

@@ -1,5 +1,6 @@
 // Steht ganz unten in den Einstellungen. Bei jeder Veröffentlichung oben eine Version ergänzen: Nummer, Datum, was neu ist.
 export const VERSIONEN = [
+  ['2.7.1', '2026-12-27', ['Der aktuelle Schritt ist oben in der Anzeige rosa']],
   ['2.7', '2026-12-27', ['Der Abschluss nach dem Training ist aufgeräumt: erst feiern, dann Rückmeldung und Fotos', 'Die Karte mit der nächsten Übung steht jetzt bei jeder Übung', 'Kein grauer Balken mehr am oberen Rand', 'Die Figur hat bei jeder Übung denselben Abstand zum Rand und dieselbe Größe']],
   ['2.6.3', '2026-12-27', ['Countdown überspringen: auf den Kreis oder die große Zahl tippen', 'Kein leerer Platz mehr unter dem Countdown']],
   ['2.6.2', '2026-12-27', ['Der Tropfen läuft einmal ganz um den Pause-Knopf und dann in die andere Richtung zurück', 'Nach dem Weitertippen zählt der Kreis kurz 3, 2, 1']],

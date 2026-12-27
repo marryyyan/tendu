@@ -399,7 +399,7 @@ const live = (t) => { $('#live').textContent = t; };
 function draw() {
   const fk = player.contains(document.activeElement) ? document.activeElement.dataset.a : '';
   const s = R.steps[R.k], e = BY[s.it.e], rest = R.ph === 'rest', reps = e.ty === 'r', first = !player.querySelector('.stage') || R.shown !== `${R.k}${s.it.e}${s.side}`;
-  const top = R.steps.length > 30 ? `<div class="prog"><i><b style="width:${R.k / R.steps.length * 100}%"></b></i></div>` : `<div class="prog">${R.steps.map((_, i) => `<i><b ${i === R.k ? 'id="pb"' : ''} style="width:${i < R.k ? 100 : 0}%"></b></i>`).join('')}</div>`;
+  const top = R.steps.length > 30 ? `<div class="prog"><i class="lang"><b style="width:${R.k / R.steps.length * 100}%"></b></i></div>` : `<div class="prog">${R.steps.map((_, i) => `<i${i === R.k ? ` class="jetzt${reps ? ' voll' : ''}"` : ''}><b ${i === R.k ? 'id="pb"' : ''} style="width:${i < R.k ? 100 : 0}%"></b></i>`).join('')}</div>`;
   const lage = R.paused ? 'Pause' : !rest ? '' : s.side === 2 ? 'Seite wechseln' : R.k ? 'Gleich geht es weiter' : 'Mach dich bereit';
   const cd = rest && !R.paused, dn = R.steps[R.k + 1]; // cd: Countdown läuft, dn: was danach kommt
   const pan = `<div class="t"><h2${e.n.length > 22 ? ' class="lang"' : ''}>${e.n}</h2><button class="ic" data-a="info" aria-label="Erklärung zu ${e.n}">${I('info')}</button></div>
