@@ -1,5 +1,5 @@
 // Zeichnet alle Bilder einer Tänzerin in den Farben der aktuellen Farbwelt. Läuft im Werkzeug (Mila, liegt fertig bei) und auf dem Handy (alle anderen), dort bleiben die Bilder in IndexedDB.
-export const STAND = 3; // erhöhen, wenn Figuren oder Posen neu aussehen: Das Handy zeichnet dann neu
+export const STAND = 4; // erhöhen, wenn Figuren oder Posen neu aussehen: Das Handy zeichnet dann neu
 export const KOPF = (POSEN) => ({ pose: POSEN.find((e) => e.id === 'l_eins').pose, cam: [24, 4], focus: 'kopf' });
 export async function zeichne(person, fertig, { basis = './', nur, gross = 2 } = {}) { // fertig(id, canvas, anteil)
   const [{ loadBody, Stage, normalize }, { EX }, { POSEN }] = await Promise.all([import('./figure.js'), import('./exercises.js'), import('./posen.js')]);
