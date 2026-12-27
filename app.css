@@ -165,7 +165,7 @@ ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12p
 /* iOS-Verhalten */
 @media(prefers-reduced-transparency:reduce){:root{--glass:var(--card);--sheet:var(--bg)}}@media(prefers-contrast:more){:root{--glass:var(--card);--sheet:var(--bg);--soft:var(--ink);--edge:var(--ink)}}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}input,textarea{-webkit-user-select:text;user-select:text}
-button,label.btn{transition:transform .55s var(--feder,ease-out)}button:active:not(:disabled):not(.grip):not(.tb),label.btn:active{transform:scale(.94);transition:transform .12s ease-out}:is(.duo button,.tc .t,.ban,.ex .t,.opt,.naech,.leise,.ffoto,.plan>.t,.picks button):active:not(:disabled){transform:scale(.965)}.glass:active,.ic:active:not(:disabled){transform:scale(1.12)}.tabs.glass:active{transform:none}#nav .mitte:active{transform:scale(.86)}.ctl .main:active{transform:scale(.88)!important}
+.ctl .main:active{transform:scale(.9)!important;transition:transform .12s ease-out}.ctl .main{transition:transform .55s var(--feder)}
 main.push{animation:pin .34s cubic-bezier(.2,.8,.2,1)}main.pop{animation:pout .34s cubic-bezier(.2,.8,.2,1)}main.fade{animation:fade .2s}main.mix #rows{animation:fade .35s}@keyframes fade{from{opacity:0}}
 dialog::before{content:"";position:sticky;top:7px;z-index:3;display:block;width:38px;height:5px;margin:0 auto -5px;border-radius:3px;background:light-dark(var(--edge),var(--edge))}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -252,4 +252,4 @@ img[src*="#f="]{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-selec
 .zi{display:inline-block}.feier{position:fixed;inset:0;width:100%;height:100%;z-index:45;overflow:hidden;pointer-events:none}.feier i{position:absolute;border-radius:4px}.feier .welle{border:4px solid var(--pop);border-radius:50%;box-sizing:border-box}
 .fin>*{animation:rise .7s var(--feder) backwards;animation-delay:calc(var(--i,0)*90ms + .1s)}.fin>img{animation-name:gross}@keyframes gross{from{opacity:0;transform:scale(.55) rotate(-9deg)}}
 dialog[open]{animation:up .55s cubic-bezier(.2,1.12,.3,1)}.sw i::after{transition:transform .5s var(--feder),width .2s}.segm>i{transition:transform .6s var(--feder)!important}.chip,.picks button{transition:transform .55s var(--feder),background .25s,color .25s}
-#nav .mitte{transition:transform .55s var(--feder)}
+a.btn{text-decoration:none}.fh2{margin-top:22px}

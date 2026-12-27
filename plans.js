@@ -22,6 +22,8 @@ export const TEMPLATES = [
 // Kurze Einheiten für zwischendurch, ohne Geräte und ohne Vorkenntnisse. zeit: wann sie besonders passen (Stunde von, bis)
 const K = (zeit, ...a) => ({ ...T(...a), zeit });
 export const KURZ = [
+  { ...K([0, 0], 'k-gvor', 'Vor dem Krafttraining', ['schulterkreis', ['katzekuh', 8], ['abrollen', 4], ['hund', 8], ['ausfall', 20]]), ort: 'gym' },
+  { ...K([0, 0], 'k-gnach', 'Nach dem Krafttraining', [['ausfall', 35], ['vorbeugesitz', 40], 'figurvier', 'sphinx', ['kind', 40]]), ort: 'gym' },
   K([5, 11], 'k-wach', 'Wach werden', ['nacken', 'schulterkreis', ['katzekuh', 8], ['abrollen', 4], ['hund', 8]]),
   K([12, 18], 'k-sitz', 'Nach dem Sitzen', ['nacken', ['katzekuh', 8], ['ausfall', 30], 'sphinx']),
   K([19, 29], 'k-schlaf', 'Vor dem Schlafen', [['vorbeugesitz', 40], 'liegedreh', 'knieumarmen', ['kind', 40]]),

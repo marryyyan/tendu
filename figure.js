@@ -221,7 +221,25 @@ export class Dancer {
     // Was am Boden stehen bleibt, rutscht nicht: Der Körper richtet sich nach dem ruhigsten Punkt
     let halt = '', best = .12; for (const k of ['toesL', 'toesR', 'footL', 'footR', 'shinL', 'shinR', 'handL', 'handR', 'pelvis']) { const d = a.P[k].distanceTo(b.P[k]) + Math.max(0, Math.min(a.P[k].y, b.P[k].y) - .16); if (d < best) { best = d; halt = k; } }
     if (halt) { const v = a.P[halt].clone().lerp(b.P[halt], t).sub(P[halt]); for (const k of this.bones) P[k].add(v); }
+    this.aufBoden();
     this.bones.forEach((k, i) => { this.list[i].position.copy(P[k]); this.list[i].quaternion.copy(Q[k]); });
+  }
+  // Nichts geht durch den Boden: Hände und Füße werden so weit angehoben, dass sie aufliegen, Ellbogen und Knie geben dafür nach
+  tief(s, art) { const m = (this.tk ||= {}), k = art + s; m[k] ||= new Set(this.bones.map((b, i) => (b.endsWith(s) && art.test(b) ? i : -1))); return this.skin(2, m[k]).min.y; }
+  aufBoden() {
+    const { P, Q } = this, dreh = (a, b) => new T.Quaternion().setFromUnitVectors(a.normalize(), b);
+    // Hebt das Ende stufenlos um y an. Jeder Knochen dreht sich nur so weit wie nötig, deshalb springt nichts.
+    const heb = (y, A, B, C, ab, cd, enden, l1, l2, hilfe) => {
+      const a = P[A].clone(), b = P[B].clone(), z0 = P[C].clone(), z = z0.clone(); z.y -= y;
+      const pol = b.clone().sub(a.clone().lerp(z0, .5)).addScaledVector(hilfe, .015), [u, f] = this.ik(a, z, l1, l2, pol);
+      const q1 = dreh(b.clone().sub(a), u), q2 = dreh(z0.sub(b), f); Q[A].premultiply(q1); if (ab) { this.child(ab, A); Q[ab].premultiply(q1); }
+      P[B] = a.addScaledVector(u, l1); Q[B].premultiply(q2); if (cd) { this.child(cd, B); Q[cd].premultiply(q2); } P[C] = P[B].clone().addScaledVector(f, l2); enden.forEach((k) => this.child(k, C));
+    };
+    for (const s of ['L', 'R']) {
+      const r = this['r' + s], y = this.tief(s, /hand|fing|thumb/), sg = s === 'L' ? 1 : -1;
+      if (y < 0) heb(y, 'armA' + s, 'foreA' + s, 'hand' + s, 'armB' + s, 'foreB' + s, ['fing' + s, 'thumb' + s], r.ul, r.fl, V([sg * .4, -.3, -1]).applyQuaternion(Q.chest));
+      const yf = this.tief(s, /foot|toes/) + .008; if (yf < 0) heb(yf, 'thighA' + s, 'shin' + s, 'foot' + s, 'thighB' + s, null, ['toes' + s], r.tl, r.sl, Z.clone().applyQuaternion(Q['shin' + s]));
+    }
   }
   skin(from, bonesOnly, pts) { // tiefster Punkt der (Teil-)Haut
     const { pos, si, sw, n, bones, J, Q, P } = this;
@@ -256,7 +274,7 @@ export class Dancer {
       this.low = this.low || new Set(this.bones.map((b, i) => (/clav|arm|fore|hand|fing|thumb/.test(b) ? -1 : i)));
       root.y -= this.skin(4, this.low).min.y - (p.lift || 0); run();
     }
-    this.arm('L', p.l); this.arm('R', p.r);
+    this.arm('L', p.l); this.arm('R', p.r); this.aufBoden();
     this.bones.forEach((b, i) => { this.list[i].position.copy(P[b]); this.list[i].quaternion.copy(Q[b]); });
   }
 }

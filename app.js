@@ -1,4 +1,4 @@
-import { EX, BY, GROUPS, GOALS, MUSCLES, EQUIP, LEVELS, LEVEL_INFO, WORDS } from './exercises.js';
+import { EX, BY, ORTE, GYM, GROUPS, GOALS, MUSCLES, EQUIP, LEVELS, LEVEL_INFO, WORDS } from './exercises.js';
 import { TEMPLATES, KURZ, planTime, secs, item, generate, swap, SWITCH } from './plans.js';
 import { S, list, get, put, del, uid, connect, status, backup, restore } from './store.js';
 import { THEMES, paint, mark } from './logo.js';
@@ -37,6 +37,10 @@ const namen = (a) => a.map((s) => STELLEN[s][0]).join(', ').replace(/, ([^,]*)$/
 const fav = () => new Set(prefs().fav);
 
 // ---------- Zustand ----------
+const gym = () => prefs().ort === 'gym', eqName = (k, o = prefs().ort) => (o === 'gym' && GYM.name[k]) || EQUIP[k];
+const ortWechsel = (o, war, eq, eqs = {}) => { const e = { ...eqs, [war || 'zuhause']: eq }; return { eqs: e, eq: e[o] ?? (o === 'gym' ? [...GYM.eq] : []) }; }; // jeder Ort merkt sich seine Hilfsmittel
+const setOrt = (o) => { const p = prefs(); if (p.ort === o) return; const x = p.ort || o === 'gym' ? ortWechsel(o, p.ort, p.auto.eq, p.eqs) : { eqs: p.eqs, eq: p.auto.eq }; setPrefs({ ort: o, eqs: x.eqs, auto: { ...p.auto, eq: x.eq } }); };
+const gymTipp = (e) => { const t = gym() ? e.eq.map((k) => GYM.tipp[k]).filter(Boolean) : []; return t.length ? `<div class="tip"><b>Im Gym</b>${t.join(' ')}</div>` : ''; };
 const F0 = () => ({ q: '', z: '', m: [], lv: [], eq: [], ty: '', g: '', fav: false, mine: level() !== null });
 let V = { tab: 'training', page: '', id: '' }, F = F0(), auto = null, pickTo = null, sheet = '';
 const TABS = { training: ['Heute', 'haus'], uebungen: ['Training', 'schwer'], wissen: ['Wissen', 'wissen'], verlauf: ['Fortschritt', 'stat'] };
@@ -80,7 +84,7 @@ const week = () => { // Mo–So mit Minuten je Tag
 const goalText = (n) => { const g = prefs().week; return g ? (n >= g ? `Wochenziel geschafft: ${n} von ${g}` : `${n} von ${g} Einheiten`) : `${n} ${n === 1 ? 'Einheit' : 'Einheiten'}`; };
 const tplCard = (p) => `<div class="tc"><button class="t" data-a="tpl" data-v="${p.id}"><span class="pic">${img(p.items[Math.floor(p.items.length * .6)].e)}</span><h3>${p.n}</h3><span class="soft sm">${mins(planTime(p))}, ${LEVELS[p.lv]}</span></button><button class="go" data-a="start" data-v="${p.id}" aria-label="${p.n} starten">${I('play')}</button></div>`;
 const kopfzeile = (t, davor = '', extra = '') => `<header class="large">${davor ? `<p class="soft">${davor}</p>` : ''}<h1>${t}</h1>${extra}</header>`;
-const kurz = () => { const h = new Date().getHours(), s = h < 5 ? h + 24 : h, p = (k) => (s >= k.zeit[0] && s <= k.zeit[1] ? 0 : 1); return [...KURZ].sort((a, b) => p(a) - p(b)); }; // was zur Tageszeit passt, zuerst
+const kurz = () => { const h = new Date().getHours(), s = h < 5 ? h + 24 : h, p = (k) => (s >= k.zeit[0] && s <= k.zeit[1] ? 0 : 1); return KURZ.filter((k) => !k.ort || (k.ort === 'gym' && gym())).sort((a, b) => !!b.ort - !!a.ort || p(a) - p(b)); }; // was zur Tageszeit passt, zuerst
 const heuteTag = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 const uebungDesTages = () => { const l = EX.filter((e) => e.lv <= (level() ?? 0) && !e.eq.length && !belastet(e.id, zw())); return l[heuteTag() * (l.length % 37 ? 37 : 31) % l.length]; };
 // „Heute“: der nächste Schritt, etwas Kurzes, die Woche, Übung und Wort des Tages, höchstens ein Vorschlag
@@ -88,7 +92,7 @@ function home() {
   const own = list('plan').sort((a, b) => b.u - a.u), lv = level(), mine = own.find((p) => p.items.length), top = mine || vorlagen()[0], w = week(), pr = X.hero(), of = !R && offen(), ziel = prefs().week, z = zw(), ue = uebungDesTages();
   const h = of ? { a: 'wfrag', k: 'Noch nicht fertig', h: esc(of.p.n), t: `${of.done.length} von ${of.p.items.length} Übungen geschafft`, b: `<button class="btn" data-a="wja">${I('play')}Weitermachen</button>` }
     : pr ? { ...pr, k: PROGRAMS[get('prog').p].n } : { a: mine ? 'edit' : 'tpl', v: esc(top.id), k: 'Dein nächstes Training', h: esc(top.n), t: `${mins(planTime(top))}, ${top.items.length} Übungen`, b: `<button class="btn" data-a="start" data-v="${esc(top.id)}">${I('play')}Training starten</button>` };
-  const tipp = X.monatBanner() || X.messBanner() || install() || (!prefs().look && !prefs().lkneu ? `<button class="ban kl" data-a="figur">${T('person')}<span><b>Gestalte deine Tänzerin</b><small>Gesicht, Hautton, Frisur und Haarfarbe</small></span>${I('chev')}</button>` : '') || X.banner();
+  const tipp = (prefs().ort ? '' : `<button class="ban kl" data-a="ort">${T('schwer')}<span><b>Wo trainierst du?</b><small>Im Gym oder zuhause, deine Pläne richten sich danach</small></span>${I('chev')}</button>`) || X.monatBanner() || X.messBanner() || install() || (!prefs().look && !prefs().lkneu ? `<button class="ban kl" data-a="figur">${T('person')}<span><b>Gestalte deine Tänzerin</b><small>Gesicht, Hautton, Frisur und Haarfarbe</small></span>${I('chev')}</button>` : '') || X.banner();
   return `${kopfzeile('Heute', new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="ic glass gear" data-a="set" aria-label="Einstellungen">${I('gear')}</button>`)}
   <div class="hero"><img src="${pic('_hero')}" alt=""><button class="t" data-a="${h.a}" ${h.v ? `data-v="${h.v}"` : ''}><small>${h.k}</small><h2>${h.h}</h2><span>${h.t}</span></button>${h.b}</div>
   <button class="leise" data-a="zwickt">${I('herz')}<span>${z.length ? `Heute geschont: ${namen(z)}` : 'Zwickt heute etwas?'}</span>${I('chev')}</button>
@@ -125,11 +129,12 @@ const STEPS = [
   () => `<h1>Was möchtest du erreichen?</h1><p class="soft">Wähle so viel du magst. Ohne Auswahl trainierst du den ganzen Körper.</p><div class="gpick">${Object.entries(GOALS).map(([k, n]) => `<button data-a="fsel" data-v="goals:${k}" aria-pressed="${ob.goals.includes(k)}"><img src="${pic(GPIC[k][0])}" alt=""><b>${n}</b><small>${GPIC[k][1]}</small><i aria-hidden="true">${I('ok')}</i></button>`).join('')}</div>`,
   () => `<h1>Wie lange möchtest du pro Einheit üben?</h1><div class="mins"><p aria-hidden="true"><span id="fnum">${ob.min}</span> Minuten</p><p class="soft" id="finf" aria-hidden="true">${minInfo(ob.min)}</p><input type="range" class="rng" id="fmin" min="5" max="60" step="5" value="${ob.min}" aria-label="Minuten pro Einheit"><div class="soft sm" aria-hidden="true"><span>5</span><span>20</span><span>40</span><span>60</span></div></div>`,
   () => `<h1>Wie oft pro Woche?</h1><p class="soft">Lieber regelmäßig und kurz als selten und lang. Das Ziel kannst du jederzeit ändern.</p><div class="picks">${[2, 3, 4, 5, 7].map((n) => pickRow('week', n, ob.week === n, n === 7 ? 'Jeden Tag' : `${n} Mal`, '', wkPic(n))).join('')}</div>`,
-  () => `<h1>Was hast du zu Hause?</h1><p class="soft">Eine Matte oder ein Teppich reicht. Alles andere ist ein Extra.</p><div class="sw">${Object.entries(EQUIP).map(([k, n]) => `<button role="switch" data-a="fsel" data-v="eq:${k}" aria-checked="${ob.eq.includes(k)}">${eqPic(k)}<span>${n}</span><i aria-hidden="true"></i></button>`).join('')}</div>`,
+  () => `<h1>Wo trainierst du?</h1><div class="picks">${ortWahl('fort', ob.ort)}</div><h2 class="fh2">Was hast du dort?</h2><p class="soft">Eine Matte reicht. Alles andere ist ein Extra.</p><div class="sw">${Object.entries(EQUIP).map(([k, n]) => `<button role="switch" data-a="fsel" data-v="eq:${k}" aria-checked="${ob.eq.includes(k)}">${eqPic(k)}<span>${eqName(k, ob.ort)}</span><i aria-hidden="true"></i></button>`).join('')}</div>`,
 ];
+const ortWahl = (a, da) => Object.entries(ORTE).map(([k, [n, s]]) => pickRow('ort', k, da === k, n, s, T(k === 'gym' ? 'schwer' : 'haus')).replace('data-a="fsel"', `data-a="${a}"`)).join('');
 const minFill = (r) => { r.style.setProperty('--p', `${(r.value - r.min) / (r.max - r.min) * 100}%`); r.setAttribute('aria-valuetext', `${r.value} Minuten, ${minInfo(+r.value)}`); };
 const lock2 = (on) => { main.inert = $('#nav').inert = on; document.body.style.overflow = on ? 'hidden' : ''; };
-function openFlow(step = 0) { const p = prefs(), a = p.auto; ob ||= { step, level: p.level ?? null, goals: [...a.goals], min: p.level != null ? a.min : 10, week: p.week || null, eq: [...a.eq] }; flow.hidden = false; lock2(true); drawFlow(''); }
+function openFlow(step = 0) { const p = prefs(), a = p.auto; ob ||= { step, level: p.level ?? null, goals: [...a.goals], min: p.level != null ? a.min : 10, week: p.week || null, ort: p.ort || 'zuhause', eqs: p.eqs, eq: [...a.eq] }; flow.hidden = false; lock2(true); drawFlow(''); }
 function closeFlow() { flow.hidden = true; flow.innerHTML = ''; ob = null; stage.stop(); lock2(false); }
 function drawFlow(dir) {
   const s = ob.step, n = STEPS.length - 1, need = s === 2 ? ob.level === null : s === 5 ? !ob.week : false, y = $('.fb', flow)?.scrollTop || 0;
@@ -141,7 +146,7 @@ function drawFlow(dir) {
 }
 const preload = (ids) => Promise.all(ids.map((id) => { const i = new Image(); i.src = pic(id); return i.decode().catch(() => {}); }));
 async function finishFlow() {
-  const o = ob; setPrefs({ level: o.level, week: o.week, onb: 1, auto: { ...prefs().auto, min: o.min, goals: o.goals, eq: o.eq, lv: o.level } }); F = F0(); if (!await tanzbereit()) return;
+  const o = ob; setPrefs({ level: o.level, week: o.week, onb: 1, ort: o.ort, eqs: o.eqs, auto: { ...prefs().auto, min: o.min, goals: o.goals, eq: o.eq, lv: o.level } }); F = F0(); if (!await tanzbereit()) return;
   const opt = { ...autoOpts(), fav: fav() }, n = EX.filter((e) => e.lv <= o.level && e.eq.every((q) => o.eq.includes(q))).length; let plan;
   const ok = await loader(flow, { title: 'Dein Plan wird zusammengestellt', ms: 4200, steps: [{ t: `Level „${LEVELS[o.level]}“ einstellen` }, { t: `Aus ${n} passenden Übungen auswählen`, run: () => { plan = generate(opt); } }, { t: 'Aufwärmen und Ausklang einplanen', run: () => preload(plan ? plan.items.map((i) => i.e) : []) }, { t: 'Tänzerin vorbereiten', run: () => stage.load() }] });
   if (!ok) return;
@@ -191,8 +196,8 @@ const words = (e) => { const t = [e.n, e.fr, ...e.d, e.tip].join(' '), w = WORDS
 function exSheet(id) {
   const e = BY[id];
   open(`<div class="stage"><img src="${pic(id)}" alt="${e.n}"><button class="ic" style="left:12px" data-a="fav" data-v="${id}" aria-label="Favorit" aria-pressed="${fav().has(id)}"><svg class="i" viewBox="0 0 24 24" ${fav().has(id) ? 'style="fill:var(--red);stroke:var(--red)"' : ''}>${P.heart}</svg></button><button class="ic" style="right:12px" data-a="close" aria-label="Schließen">${I('x')}</button><button class="ic low" style="left:12px" data-a="spin" aria-label="Figur drehen">${I('turn')}</button><button class="ic low" style="right:12px" data-a="hold" aria-label="Bewegung anhalten">${I('pause')}</button></div>
-  <div class="body"><div><h2>${e.n}</h2><p class="meta">${e.fr ? `<span>${e.fr}</span>` : ''}<span>${LEVELS[e.lv]}</span><span>${amount(item(id))}</span><span>${e.eq.length ? e.eq.map((q) => EQUIP[q]).join(', ') : 'Ohne Hilfsmittel'}</span></p></div>
-  <ol class="steps">${e.d.map((d) => `<li>${d}</li>`).join('')}</ol>${zw().some((s) => belastet(id, [s])) ? `<div class="tip"><b>Heute lieber auslassen</b>Belastet: ${namen(zw().filter((s) => belastet(id, [s])))}</div>` : ''}<div class="tip"><b>Darauf achten</b>${e.tip}</div>
+  <div class="body"><div><h2>${e.n}</h2><p class="meta">${e.fr ? `<span>${e.fr}</span>` : ''}<span>${LEVELS[e.lv]}</span><span>${amount(item(id))}</span><span>${e.eq.length ? e.eq.map((q) => eqName(q)).join(', ') : 'Ohne Hilfsmittel'}</span></p></div>
+  <ol class="steps">${e.d.map((d) => `<li>${d}</li>`).join('')}</ol>${zw().some((s) => belastet(id, [s])) ? `<div class="tip"><b>Heute lieber auslassen</b>Belastet: ${namen(zw().filter((s) => belastet(id, [s])))}</div>` : ''}<div class="tip"><b>Darauf achten</b>${e.tip}</div>${gymTipp(e)}${echt(e)}
   <p><b>Dehnt und fordert:</b> ${e.m.map((m) => MUSCLES[m]).join(', ')}${e.z.length ? `<br><b>Hilft bei:</b> ${e.z.map((z) => GOALS[z]).join(', ')}` : ''}</p>
   ${words(e)}<div class="acts"><button class="btn o" data-a="one" data-v="${id}">Jetzt üben</button><button class="btn" data-a="${V.page === 'pick' || V.page === 'edit' ? 'padd' : 'addto'}" data-v="${id}">Zum Plan</button></div></div>`, 'ex');
   stage.show($('.stage', dlg), e, { loop: true }).then((ok) => { if (!ok) dlg.querySelectorAll('.low').forEach((b) => { b.hidden = true; }); else holdBtn(); });
@@ -252,7 +257,8 @@ function autoPage() {
     : `<h1>Plan nach Zeit</h1><fieldset><legend>Wie lange?</legend><p style="display:flex;align-items:baseline;gap:10px;padding-top:8px"><span class="big" id="amin">${o.min}</span> Minuten</p><input type="range" class="rng" id="arange" style="--p:${(o.min - 5) / 55 * 100}%" min="5" max="60" step="5" value="${o.min}" aria-label="Minuten"></fieldset>
   <fieldset><legend>Worauf liegt der Fokus?</legend><div class="chips wrap">${chip('ag', '', 'Ganzer Körper', !o.goals.length)}${Object.entries(GOALS).map(([k, n]) => chip('ag', k, n, o.goals.includes(k))).join('')}</div></fieldset>
   <fieldset><legend>Dein Niveau</legend><div class="chips wrap">${Object.entries(LEVELS).map(([k, n]) => chip('al', k, n, o.lv === +k)).join('')}</div></fieldset>
-  <fieldset><legend>Was hast du da?</legend><div class="chips wrap">${Object.entries(EQUIP).map(([k, n]) => chip('aq', k, n, o.eq.includes(k))).join('')}</div></fieldset>
+  <fieldset><legend>Wo trainierst du?</legend><div class="chips wrap">${Object.entries(ORTE).map(([k, [n]]) => chip('aort', k, n, (prefs().ort || 'zuhause') === k)).join('')}</div></fieldset>
+  <fieldset><legend>Was hast du da?</legend><div class="chips wrap">${Object.keys(EQUIP).map((k) => chip('aq', k, eqName(k), o.eq.includes(k))).join('')}</div></fieldset>
   <fieldset><legend>Wie lange halten?</legend><div class="chips wrap">${[[.75, 'Kürzer, mehr Übungen'], [1, 'Normal'], [1.4, 'Länger, weniger Übungen']].map(([k, n]) => chip('ah', k, n, o.hold === k)).join('')}</div></fieldset>
   <fieldset><legend>Kraft und Kontrolle</legend><div class="chips wrap">${chip('ak', 1, 'Mit aktiven Übungen', o.kraft)}${chip('ak', 0, 'Nur dehnen', !o.kraft)}</div></fieldset></div>
   <div class="bar"><button class="btn" data-a="gen">Plan erstellen</button></div>`}`;
@@ -403,9 +409,11 @@ function draw() {
 }
 const weiter = () => { if (R.paused) { R.paused = false; R.t = performance.now(); wach(toeneAn()); wake(true); musikAn(); stage.play(!calm.matches); } }; // jeder Knopf setzt auch Musik und Bewegung fort
 player.addEventListener('pointerup', () => { if (R && !R.fin && !R.paused && ac && ac.state !== 'running') wach(toeneAn()); });
+// Echte Menschen: öffnet passende Videos auf YouTube, dafür braucht es Internet
+const echt = (e) => `<a class="btn o full" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(`${e.n} ${e.fr || ''} ${/dehn|cool/.test(e.ph) ? 'Dehnen' : 'Übung'} richtige Ausführung`.replace(/\s+/g, ' '))}">${I('film')}<span>Echte Videos ansehen</span><span class="vh"> auf YouTube, öffnet sich außerhalb von Tendu</span></a>`;
 function info() {
   const e = BY[R.steps[R.k].it.e]; R.lesen = true;
-  open(`<div class="body"><div><h2>${e.n}</h2>${e.fr ? `<p class="soft">${e.fr}</p>` : ''}</div><ol class="steps">${e.d.map((d) => `<li>${d}</li>`).join('')}</ol><div class="tip"><b>Darauf achten</b>${e.tip}</div><button class="btn o full" data-a="spin">${I('turn')}Figur drehen</button><button class="btn full" data-a="close">Weiter üben</button></div>`, 'info');
+  open(`<div class="body"><div><h2>${e.n}</h2>${e.fr ? `<p class="soft">${e.fr}</p>` : ''}</div><ol class="steps">${e.d.map((d) => `<li>${d}</li>`).join('')}</ol><div class="tip"><b>Darauf achten</b>${e.tip}</div>${gymTipp(e)}${echt(e)}<button class="btn o full" data-a="spin">${I('turn')}Figur drehen</button><button class="btn full" data-a="close">Weiter üben</button></div>`, 'info');
 }
 function pause(on) { if (!R || R.fin) return; R.paused = on; R.t = performance.now(); if (on) merke(); if (!on) wach(toeneAn()); stage.play(!on && !calm.matches); wake(!on); musikAn(); draw(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (R && !R.fin && !R.paused) pause(true); } else if (R && !R.paused) wake(true); });
@@ -507,6 +515,9 @@ const A = {
   pdup: () => { const p = get(V.id), id = newPlan(freeName(p.n), structuredClone(p.items), p.rest); V.id = id; close(); toast('Kopie erstellt'); },
   pdel: () => { const p = del(V.id); V.page = ''; close(); toast(`„${p.n}“ gelöscht`, () => { put(p.id, p); render(true); }); },
   ag: (v) => { const g = prefs().auto.goals; setAuto({ goals: !v ? [] : g.includes(v) ? g.filter((x) => x !== v) : [...g, v] }); }, al: (v) => { setPrefs({ level: +v }); F = F0(); render(true); }, ah: (v) => setAuto({ hold: +v }), ak: (v) => setAuto({ kraft: !!+v }),
+  aort: (v) => { setOrt(v); render(true); }, fort: (v) => { const o = v.split(':')[1]; if (o !== ob.ort) Object.assign(ob, ortWechsel(o, ob.ort, ob.eq, ob.eqs), { ort: o }); drawFlow(''); },
+  ort: () => open(`<div class="body"><h2>Wo trainierst du?</h2><div class="picks">${ortWahl('ortset', prefs().ort)}</div>${prefs().ort ? `<h3>Was hast du dort?</h3><div class="sw">${Object.keys(EQUIP).map((k) => `<button role="switch" data-a="orteq" data-v="${k}" aria-checked="${prefs().auto.eq.includes(k)}">${eqPic(k)}<span>${eqName(k)}</span><i aria-hidden="true"></i></button>`).join('')}</div><p class="soft sm">Automatische Pläne nehmen nur Übungen, für die alles da ist. Jeder Ort merkt sich seine Auswahl.</p>` : ''}<button class="btn full" data-a="close">Fertig</button></div>`, 'ort'),
+  ortset: (v) => { setOrt(v.split(':')[1]); render(true); A.ort(); }, orteq: (v) => { A.aq(v); A.ort(); },
   aq: (v) => { const q = prefs().auto.eq; setAuto({ eq: q.includes(v) ? q.filter((x) => x !== v) : [...q, v] }); },
   gen: async () => {
     const o = { ...autoOpts(), fav: fav() }; if (auto) { auto = generate(o); render(); slide('mix'); return; }

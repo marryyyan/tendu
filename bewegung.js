@@ -17,8 +17,10 @@ function licht(b, e) {
   const a = spiel(h.firstChild, [{ transform: 'translate(-50%,-50%) scale(.08)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], { duration: 650 }); if (a) a.onfinish = a.oncancel = () => h.remove(); else h.remove();
 }
 export function beruehrung({ wach }) {
-  addEventListener('pointerdown', (e) => {
-    finger.x = e.clientX; finger.y = e.clientY; if (ruhig.matches || e.button || !e.isPrimary) return; const b = e.target.closest?.('button,label.btn'); if (!b || b.disabled) return;
+  addEventListener('pointerdown', (e) => { finger.x = e.clientX; finger.y = e.clientY; }, true);
+  addEventListener('click', (e) => { // erst beim echten Antippen, nicht wenn der Finger beim Scrollen darüberstreicht
+    if (ruhig.matches || !e.detail) return; const b = e.target.closest?.('button,a.btn,label.btn'); if (!b || b.disabled || b.matches('.main,.grip,.tb,.mitte')) return;
+    const gross = b.offsetWidth > 150; spiel(b, [{ transform: 'none' }, { transform: `scale(${gross ? .965 : .9})`, offset: .16, easing: FEDER }, { transform: 'none' }], { duration: 620, easing: 'ease-out' });
     if (b.matches(LICHT)) licht(b, e);
   }, true);
   for (const t of ['pointerup', 'touchend']) addEventListener(t, () => wach(), true); // Ton darf auf dem iPhone erst beim Loslassen beginnen

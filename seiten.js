@@ -1,6 +1,6 @@
 // Weitere Seiten: Einstellungen, Programm, Wissen (Lexikon, Quiz, erste Stunde), Messen, Fotos, Meilensteine
 import { laut, ruhe } from './ton.js';
-import { BY, EX, LEVELS, EQUIP } from './exercises.js';
+import { BY, EX, LEVELS, EQUIP, ORTE } from './exercises.js';
 import { VERSIONEN } from './versionen.js';
 import { planTime } from './plans.js';
 import { list, get, put, del, uid, status } from './store.js';
@@ -51,7 +51,7 @@ export function seiten(H) {
 
   // ---------- Einstellungen ----------
   const settings = () => { const p = prefs(), lv = H.level(), s = stand(get('prog')), pn = s && PROGRAMS[get('prog').p]; return `${kopf('Einstellungen')}
-  <section><h2 class="gh">Training</h2><div class="group">${zeile('lvl', 'level', 'Mein Level', lv === null ? 'Noch nicht gewählt' : LEVELS[lv])}${zeile('wgoal', 'ziel', 'Wochenziel', p.week ? (p.week === 7 ? 'Jeden Tag' : `${p.week} Einheiten`) : 'Keins')}${zeile('prog', 'weg', 'Programm', pn ? pn.n : 'Keins gestartet')}${zeile('halten', 'uhr', 'Haltezeiten', (() => { const l = Math.round((H.last() - 1) * 100); return l ? `${Math.abs(l)} % ${l > 0 ? 'länger' : 'kürzer'}` : 'Normal'; })())}${zeile('again', 'frage', 'Startfragen neu beantworten')}</div></section>
+  <section><h2 class="gh">Training</h2><div class="group">${zeile('lvl', 'level', 'Mein Level', lv === null ? 'Noch nicht gewählt' : LEVELS[lv])}${zeile('ort', p.ort === 'gym' ? 'schwer' : 'haus', 'Trainingsort', p.ort ? ORTE[p.ort][0] : 'Noch nicht gewählt')}${zeile('wgoal', 'ziel', 'Wochenziel', p.week ? (p.week === 7 ? 'Jeden Tag' : `${p.week} Einheiten`) : 'Keins')}${zeile('prog', 'weg', 'Programm', pn ? pn.n : 'Keins gestartet')}${zeile('halten', 'uhr', 'Haltezeiten', (() => { const l = Math.round((H.last() - 1) * 100); return l ? `${Math.abs(l)} % ${l > 0 ? 'länger' : 'kürzer'}` : 'Normal'; })())}${zeile('again', 'frage', 'Startfragen neu beantworten')}</div></section>
   <section><h2 class="gh">Ton im Training</h2>${toene()}<p class="soft sm hint">Auch im Training über das Lautsprecher-Symbol erreichbar. Der Ton kommt auch, wenn dein Handy stumm geschaltet ist. Musik aus anderen Apps pausiert dann.</p></section>
   <section><h2 class="gh">Aussehen und Start</h2><div class="group">${zeile('figur', 'person', 'Tänzerin', beschreibung(aus(H.figur())))}${zeile('farbe', 'farbe', 'Farbwelt', THEMES[H.farbe()][0])}${zeile('replay', 'start', 'Startanimation abspielen')}</div><div class="sw" style="margin-top:10px">${schalter('jingle', 'glocke', 'Ton beim Öffnen', 'Manche iPhones spielen ihn erst, wenn du tippst', p.jingle !== false)}</div></section>
   <section><h2 class="gh">Deine Daten</h2><div class="group">${zeile('bdatei', 'datei', 'Sicherung speichern', 'Eine Datei mit allem, auch den Fotos')}${zeile('bin', 'dateirein', 'Sicherung laden')}${zeile('bcopy', 'raus', 'Sicherung als Text kopieren', 'Ohne Fotos')}${zeile('fweg', 'bin', 'Alle Vergleichsfotos löschen')}</div><p class="soft sm hint">${status.cloud ? 'Pläne und Verlauf sind privat in deinem Konto gesichert. Fotos bleiben auf diesem Gerät.' : status.local ? 'Alles liegt nur auf diesem Gerät. Speichere ab und zu eine Sicherung, zum Beispiel in „Dateien“.' : 'Dieser Browser erlaubt kein Speichern. Alles geht beim Schließen verloren.'}${H.offline() ? ' Die App ist offline bereit.' : ''}</p></section>

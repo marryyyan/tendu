@@ -1,5 +1,6 @@
 // Steht ganz unten in den Einstellungen. Bei jeder Veröffentlichung oben eine Version ergänzen: Nummer, Datum, was neu ist.
 export const VERSIONEN = [
+  ['2.1', '2026-12-27', ['Alle Übungen nachgemessen: Hände und Füße liegen auf, statt im Boden zu verschwinden', 'Haltungen berichtigt, zum Beispiel Abrollen, Frosch, Happy Baby und Wadendehnung', 'Zu jeder Übung findest du Videos mit echten Menschen', 'Trainingsort wählbar: Im Gym oder zuhause, mit eigenen Hilfsmitteln und Einheiten', 'Karten federn nur noch, wenn du sie wirklich antippst']],
   ['2.0.1', '2026-12-27', ['Training starten und beenden geht wieder mit einem Tippen']],
   ['2.0', '2026-12-27', ['Neue Bewegungssprache: Knöpfe federn und leuchten am Finger auf', 'Training startest und beendest du durch Halten', 'Seiten bauen sich nacheinander auf, die Tänzerin dreht sich herein', 'Satinbänder und Konfetti, wenn du fertig bist']],
   ['1.9.1', '2026-12-27', ['Figur bleibt beim Drehen im Training sichtbar', 'Wände verdecken die Figur beim Drehen nicht mehr']],
