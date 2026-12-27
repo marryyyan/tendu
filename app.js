@@ -10,6 +10,7 @@ import { abgleich } from './abgleich.js';
 import { loader, gestures } from './flow.js';
 import { laut, wach, ruhe } from './ton.js';
 import { kamera, kameraAuf } from './kamera.js';
+import { beruehrung, finger, oeffne, auftritt, blatt, wechsel, ziffern, funken, baender, tick as ruck, huepf } from './bewegung.js';
 import { drehen } from './drehen.js';
 import { tabbar } from './tabbar.js';
 import { autoUpdate, restored } from './update.js';
@@ -60,7 +61,7 @@ function refocus(root) {
   if (dlg.open || !last || (document.activeElement && document.activeElement !== document.body)) return;
   [...root.querySelectorAll(`[data-a="${last.a}"]`)].find((b) => (b.dataset.v || '') === last.v && (b.dataset.x || '') === last.x)?.focus({ preventScroll: true });
 }
-const go = (v) => { toastEl.classList.remove('on'); const was = V; V = { ...V, ...v }; render(); slide(!was.page && V.page || was.page === 'edit' && V.page === 'pick' ? 'push' : was.page && !V.page || was.page === 'pick' ? 'pop' : 'fade'); };
+const go = (v) => { toastEl.classList.remove('on'); const was = V, reihe = ['heute', 'training', 'wissen', 'verlauf']; V = { ...V, ...v }; render(); if (V.tab !== was.tab && !V.page) { requestAnimationFrame(() => auftritt(main, Math.sign(reihe.indexOf(V.tab) - reihe.indexOf(was.tab)))); return; } if (V.page && V.page !== was.page) requestAnimationFrame(() => auftritt(main)); slide(!was.page && V.page || was.page === 'edit' && V.page === 'pick' ? 'push' : was.page && !V.page || was.page === 'pick' ? 'pop' : 'fade'); };
 const slide = (n) => { main.className = ''; void main.offsetWidth; main.className = n; };
 main.addEventListener('animationend', (e) => { if (e.target === main) main.className = ''; });
 
@@ -85,8 +86,8 @@ const uebungDesTages = () => { const l = EX.filter((e) => e.lv <= (level() ?? 0)
 // „Heute“: der nächste Schritt, etwas Kurzes, die Woche, Übung und Wort des Tages, höchstens ein Vorschlag
 function home() {
   const own = list('plan').sort((a, b) => b.u - a.u), lv = level(), mine = own.find((p) => p.items.length), top = mine || vorlagen()[0], w = week(), pr = X.hero(), of = !R && offen(), ziel = prefs().week, z = zw(), ue = uebungDesTages();
-  const h = of ? { a: 'wfrag', k: 'Noch nicht fertig', h: esc(of.p.n), t: `${of.done.length} von ${of.p.items.length} Übungen geschafft`, b: `<button class="btn" data-a="wja">${I('play')}Weitermachen</button>` }
-    : pr ? { ...pr, k: PROGRAMS[get('prog').p].n } : { a: mine ? 'edit' : 'tpl', v: esc(top.id), k: 'Dein nächstes Training', h: esc(top.n), t: `${mins(planTime(top))}, ${top.items.length} Übungen`, b: `<button class="btn" data-a="start" data-v="${esc(top.id)}">${I('play')}Training starten</button>` };
+  const h = of ? { a: 'wfrag', k: 'Noch nicht fertig', h: esc(of.p.n), t: `${of.done.length} von ${of.p.items.length} Übungen geschafft`, b: `<button class="btn" data-a="wja" data-halt aria-label="Weitermachen, zum Weitermachen halten">${I('play')}Zum Weitermachen halten</button>` }
+    : pr ? { ...pr, k: PROGRAMS[get('prog').p].n } : { a: mine ? 'edit' : 'tpl', v: esc(top.id), k: 'Dein nächstes Training', h: esc(top.n), t: `${mins(planTime(top))}, ${top.items.length} Übungen`, b: `<button class="btn" data-a="start" data-v="${esc(top.id)}" data-halt aria-label="Training starten, zum Starten halten">${I('play')}Zum Starten halten</button>` };
   const tipp = X.monatBanner() || X.messBanner() || install() || (!prefs().look && !prefs().lkneu ? `<button class="ban kl" data-a="figur">${T('person')}<span><b>Gestalte deine Tänzerin</b><small>Gesicht, Hautton, Frisur und Haarfarbe</small></span>${I('chev')}</button>` : '') || X.banner();
   return `${kopfzeile('Heute', new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="ic glass gear" data-a="set" aria-label="Einstellungen">${I('gear')}</button>`)}
   <div class="hero"><img src="${pic('_hero')}" alt=""><button class="t" data-a="${h.a}" ${h.v ? `data-v="${h.v}"` : ''}><small>${h.k}</small><h2>${h.h}</h2><span>${h.t}</span></button>${h.b}</div>
@@ -181,7 +182,7 @@ const filterSheet = () => `<div class="body"><div class="plan" style="grid-templ
 
 // ---------- Dialoge ----------
 let shut = null; // laufende Schließ-Animation
-function open(html, name) { shut?.cancel(); shut = null; sheet = name; const y = dlg.open && dlg.dataset.n === name ? dlg.scrollTop : 0; const selbes = dlg.open && dlg.dataset.n === name && name !== 'ex' && !dlg.contains(toastEl); dlg.dataset.n = name; if (!html.includes('aria-label="Schließen"')) html += `<button class="ic cl" data-a="close" aria-label="Schließen">${I('x')}</button>`; if (selbes) abgleich(dlg, html); else dlg.innerHTML = html; dlg.setAttribute('aria-label', $('h2', dlg)?.textContent || 'Dialog'); const auf = !dlg.open; if (auf) dlg.showModal(); dlg.scrollTop = y; if (!selbes) { const h = $('h2', dlg); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } } }
+function open(html, name) { shut?.cancel(); shut = null; sheet = name; const y = dlg.open && dlg.dataset.n === name ? dlg.scrollTop : 0; const selbes = dlg.open && dlg.dataset.n === name && name !== 'ex' && !dlg.contains(toastEl); dlg.dataset.n = name; if (!html.includes('aria-label="Schließen"')) html += `<button class="ic cl" data-a="close" aria-label="Schließen">${I('x')}</button>`; if (selbes) abgleich(dlg, html); else dlg.innerHTML = html; dlg.setAttribute('aria-label', $('h2', dlg)?.textContent || 'Dialog'); const auf = !dlg.open; if (auf) { dlg.showModal(); blatt(dlg); } dlg.scrollTop = y; if (!selbes) { const h = $('h2', dlg); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } } }
 const close = () => { if (dlg.open) dlg.close(); };
 dlg.addEventListener('close', () => { if (R) { R.lesen = false; R.t = performance.now(); } if (dlg.open) return; /* schon das nächste Fenster offen */ sheet = ''; dlg.style.transform = ''; if (player.hidden) stage.stop(); dlg.innerHTML = ''; render(true); });
 const soft = (d = 0) => { if (!dlg.open || calm.matches || !dlg.animate) return close(); dlg.style.transform = ''; if (shut) return; const a = shut = dlg.animate([{ transform: `translateY(${d}px)` }, { transform: 'translateY(calc(100% + 24px))' }], { duration: 200, easing: 'ease-in' }); const end = () => { if (shut === a) { shut = null; close(); } }; a.onfinish = end; setTimeout(end, 300); };
@@ -298,7 +299,7 @@ const stage = {
     try { await this.load(); await this.zieh(opt.wer || figur()); } catch { return false; } // Standbild bleibt sichtbar
     if (k !== this.tok || !box.isConnected) return false;
     this.ro.disconnect(); this.box = box; this.opt = opt; this.clock = 0; this.von = null; this.force = false; box.prepend(this.c); this.st.set(ex); this.ro.observe(box);
-    this.play(!calm.matches && !opt.still); this.frame(); void this.c.offsetWidth; box.classList.add('on'); return true;
+    this.ein = opt.still || opt.wer || calm.matches ? 0 : performance.now(); this.play(!calm.matches && !opt.still); this.frame(); void this.c.offsetWidth; box.classList.add('on'); return true;
   },
   wechsel(opt) { // andere Bewegung für dieselbe Figur: von der jetzigen Haltung aus weiter
     if (!this.box || JSON.stringify(opt) === JSON.stringify(this.opt)) return; this.von = this.stufe(); this.opt = opt; this.clock = 0;
@@ -311,8 +312,8 @@ const stage = {
     if (o.loop) { const t = s % 9; return t < .6 ? 0 : t < 3 ? e((t - .6) / 2.4) : t < 6.8 ? 1 - .05 * (1 - Math.cos((t - 3) * 1.65)) / 2 : t < 8.6 ? 1 - e((t - 6.8) / 1.8) : 0; }
     return s < 2.6 ? e(s / 2.6) : 1 - .06 * (1 - Math.cos((s - 2.6) * 1.2)) / 2;
   },
-  frame() { if (this.st && this.box) this.st.draw(this.stufe()); },
-  play(on) { cancelAnimationFrame(this.raf); this.run = on; this.last = performance.now(); if (!on) return; const f = (n) => { this.raf = requestAnimationFrame(f); if (n - this.last < 28) return; this.clock += Math.min(.1, (n - this.last) / 1000); this.last = n; this.frame(); }; this.raf = requestAnimationFrame(f); },
+  frame() { if (!this.st || !this.box) return; if (this.ein) { const p = Math.min(1, (performance.now() - this.ein) / 950); this.st.yaw = -62 * (1 - p) ** 3; if (p >= 1) this.ein = 0; this.st.view(); } this.st.draw(this.stufe()); }, // dreht sich zum Auftritt ein
+  play(on) { if (!on && this.ein) { this.ein = 0; this.st.yaw = 0; this.st.view(); } cancelAnimationFrame(this.raf); this.run = on; this.last = performance.now(); if (!on) return; const f = (n) => { this.raf = requestAnimationFrame(f); if (n - this.last < 28) return; this.clock += Math.min(.1, (n - this.last) / 1000); this.last = n; this.frame(); }; this.raf = requestAnimationFrame(f); },
   stop() { this.tok++; this.run = false; cancelAnimationFrame(this.raf); const b = this.box; this.box = null; b?.classList.remove('on'); if (b?.bild) { b.bild.style.objectPosition = ''; b.remove(); } }, // gedrehtes Bild wird wieder zum Bild
 };
 
@@ -351,7 +352,7 @@ function los(p, w) {
   const steps = []; p.items.forEach((it, i) => (BY[it.e].s ? [1, 2] : [0]).forEach((side) => steps.push({ it: { ...it }, i, side })));
   R = { p, steps, k: 0, ph: 'rest', left: 0, total: 0, paused: false, active: w?.active || 0, done: new Set(w?.done), t: performance.now() }; if (!w) { const o = offen(); if (o) eintrag(o); vergiss(); }
   if (dlg.open) { dlg.removeAttribute('data-n'); dlg.close(); }
-  toastEl.classList.remove('on'); player.hidden = false; leiste(false); main.inert = $('#nav').inert = true; document.body.style.overflow = 'hidden'; wake(true); musikAn(); enter(Math.min(w?.k || 0, steps.length - 1), 'rest'); clearInterval(R.iv); R.iv = setInterval(tick, 100);
+  toastEl.classList.remove('on'); player.hidden = false; oeffne(player); leiste(false); main.inert = $('#nav').inert = true; document.body.style.overflow = 'hidden'; wake(true); musikAn(); enter(Math.min(w?.k || 0, steps.length - 1), 'rest'); clearInterval(R.iv); R.iv = setInterval(tick, 100);
 }
 let probeT = 0;
 const probe = () => { if (R) return; if (!(ac = wach())) return; clearTimeout(probeT); musik.start(ac, X.vol()); probeT = setTimeout(() => { if (!R) { musik.stop(2); ruhe(2500); } }, 8000); };
@@ -373,10 +374,10 @@ function tick() {
   if (c <= 3 && c > 0 && c < R.beep) { R.beep = c; tone(440, .12, .16); }
   if (R.left <= 0) { if (R.ph === 'rest') enter(R.k, 'work'); else done(); return; }
   if (R.ph === 'rest') { $('.main', player)?.style.setProperty('--fort', 1 - R.left / R.total); return; }
-  const el = $('#clk'); if (el && el.textContent !== mmss(R.left)) el.textContent = mmss(R.left);
+  const el = $('#clk'); if (el && el.textContent !== mmss(R.left)) ziffern(el, mmss(R.left), c <= 3 && c > 0);
   const b = $('#pb'); if (b && R.ph === 'work') b.style.width = `${(1 - R.left / R.total) * 100}%`;
 }
-function done() { R.done.add(R.steps[R.k].i); tone(520, .7, .2); buzz([60, 60, 60]); enter(R.k + 1, 'rest'); }
+function done() { funken($('.main', player)); ruck(); R.done.add(R.steps[R.k].i); tone(520, .7, .2); buzz([60, 60, 60]); enter(R.k + 1, 'rest'); }
 const live = (t) => { $('#live').textContent = t; };
 function draw() {
   const fk = player.contains(document.activeElement) ? document.activeElement.dataset.a : '';
@@ -393,7 +394,7 @@ function draw() {
     stage.stop(); R.shown = `${R.k}${s.it.e}${s.side}`;
     player.innerHTML = `<div class="stage ${s.side === 2 ? 'mir' : ''} ${stage.st ? '' : 'bild'}"><img src="${pic(e.id)}" alt="${e.n}">${top}<button class="ic" style="right:12px" data-a="quit" aria-label="Training beenden">${I('x')}</button><button class="ic" style="left:12px" data-a="snd" aria-label="Ton einstellen">${I('snd')}</button></div><div class="pan"></div>`;
   } else $('.prog', player).outerHTML = top;
-  $('.pan', player).innerHTML = pan;
+  const altN = $('.pan h2', player)?.textContent; $('.pan', player).innerHTML = pan; if (first && altN !== e.n) wechsel($('.pan', player)); else if (!first) huepf($('.main svg:last-child', player));
   $('.stage [data-a=snd]', player).innerHTML = I(toeneAn() ? 'snd' : 'mute');
   (/^(quit|snd|info|pv|nx)$/.test(fk) && $(`[data-a="${fk}"]`, player) || $('.main', player))?.focus({ preventScroll: true });
   const msg = `${rest ? (s.side === 2 ? 'Seite wechseln' : 'Bereit machen') : R.paused ? 'Pause' : 'Los'}: ${e.n}${s.side ? `, Seite ${s.side} von 2` : ''}, ${reps ? `${s.it.v} Wiederholungen` : `${s.it.v} Sekunden`}`; if (R.msg !== msg) { R.msg = msg; live(msg); }
@@ -414,7 +415,7 @@ const urteil = (v) => `<div class="urteil" role="group" aria-label="Wie war das 
 function finish() {
   R.fin = true; clearInterval(R.iv); musik.stop(3); stage.stop(); wake(false); R.log = log(); R.last = faktor(); [523, 659, 784].forEach((f, i) => tone(f, .9, .16, i * .16)); say('Geschafft. Schön gemacht.');
   const own = R.p.prog === undefined && (!R.p.id || !get(R.p.id)), tagOk = X.fertig(R), neu = neueErfolge(prefs().week);
-  player.className = ''; player.innerHTML = `<div class="fin"><img src="${pic(neu[0]?.[3] || 'cambreseit')}" alt=""><h1 tabindex="-1">Schön getanzt!</h1><p>${esc(R.p.n)}: ${mins(R.active)}, ${R.done.size} ${R.done.size === 1 ? 'Übung' : 'Übungen'}.${tagOk ? ' Dieser Tag ist im Programm abgehakt.' : ''}</p>${neu.length ? `<div class="neu1">${I('ziel')}<span><b>Neuer Meilenstein: ${neu[0][1]}</b><small>${neu[0][2]}${neu.length > 1 ? `, dazu ${neu.length - 1} ${neu.length === 2 ? 'weiterer' : 'weitere'}` : ''}</small></span></div>` : ''}${R.log ? urteil() : ''}<button class="ffoto" data-a="knips">${I('foto')}<span><b>Fotos für deinen Vergleich</b><small>Jetzt bist du warm und gedehnt</small></span>${I('chev')}</button><button class="btn" data-a="bye">Fertig</button>${own && R.p.items.length > 1 ? '<button class="lnk" data-a="keep">Als eigenen Plan speichern</button>' : ''}</div>`; $('h1', player).focus();
+  player.className = ''; player.innerHTML = `<div class="fin"><img src="${pic(neu[0]?.[3] || 'cambreseit')}" alt=""><h1 tabindex="-1">Schön getanzt!</h1><p>${esc(R.p.n)}: ${mins(R.active)}, ${R.done.size} ${R.done.size === 1 ? 'Übung' : 'Übungen'}.${tagOk ? ' Dieser Tag ist im Programm abgehakt.' : ''}</p>${neu.length ? `<div class="neu1">${I('ziel')}<span><b>Neuer Meilenstein: ${neu[0][1]}</b><small>${neu[0][2]}${neu.length > 1 ? `, dazu ${neu.length - 1} ${neu.length === 2 ? 'weiterer' : 'weitere'}` : ''}</small></span></div>` : ''}${R.log ? urteil() : ''}<button class="ffoto" data-a="knips">${I('foto')}<span><b>Fotos für deinen Vergleich</b><small>Jetzt bist du warm und gedehnt</small></span>${I('chev')}</button><button class="btn" data-a="bye">Fertig</button>${own && R.p.items.length > 1 ? '<button class="lnk" data-a="keep">Als eigenen Plan speichern</button>' : ''}</div>`; $('h1', player).focus(); [...$('.fin', player).children].forEach((k, i) => { k.style.setProperty('--i', i); }); baender(player);
 }
 // iOS liest die Farbe der Statusleiste nur an einem neuen Element frisch aus, daher wird der Streifen oben jedes Mal ersetzt
 function leiste(on = true) { document.getElementById('leiste')?.remove(); if (on) { const e = document.createElement('div'); e.id = 'leiste'; document.body.append(e); } }
@@ -526,7 +527,7 @@ const A = {
   info, pp: () => pause(!R.paused), skip: () => { weiter(); enter(R.k, 'work'); }, ok: () => { weiter(); done(); },
   nx: () => { weiter(); enter(R.k + 1, 'rest'); }, pv: () => { weiter(); enter(R.ph === 'work' ? R.k : Math.max(0, R.k - 1), 'rest'); },
   snd: () => A.tonNeu(1),
-  quit: () => { pause(true); open(`<div class="body"><h2>Training beenden?</h2><p class="soft">${R.done.size ? 'Was du bis jetzt geschafft hast, kommt in deinen Verlauf.' : 'Du hast noch keine Übung abgeschlossen.'}</p><div class="acts"><button class="btn o" data-a="qyes">Beenden</button><button class="btn" data-a="qno">Weiter üben</button></div></div>`, 'quit'); },
+  quit: () => { pause(true); open(`<div class="body"><h2>Training beenden?</h2><p class="soft">${R.done.size ? 'Was du bis jetzt geschafft hast, kommt in deinen Verlauf.' : 'Du hast noch keine Übung abgeschlossen.'}</p><div class="acts"><button class="btn o" data-a="qyes" data-halt aria-label="Training beenden, zum Beenden halten">Zum Beenden halten</button><button class="btn" data-a="qno">Weiter üben</button></div></div>`, 'quit'); },
   qyes: () => { log(); if (R.done.size) { X.fertig(R); neueErfolge(prefs().week); } close(); bye(); }, qno: () => { close(); pause(false); }, bye, keep: () => { newPlan(freeName(R.p.n), R.p.items, R.p.rest); bye(); toast('Unter „Meine Pläne“ gespeichert'); },
   knips: () => { // nach dem Training oder im Fotovergleich
     const da = R?.fin ? Object.keys(MOTIV).find((k) => R.p.items.some((i) => i.e === MOTIV[k][1])) : '', b = $('.ffoto', player); ac = wach(true);
@@ -534,7 +535,7 @@ const A = {
   },
   ...X.A,
 };
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { if (!dlg.contains(b) || b.dataset.a === 'ton') last = { a: b.dataset.a, v: b.dataset.v || '', x: b.dataset.x || '' }; moved = true; A[b.dataset.a]?.(b.dataset.v, b.dataset.x, b); } });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { if (!dlg.contains(b) || b.dataset.a === 'ton') last = { a: b.dataset.a, v: b.dataset.v || '', x: b.dataset.x || '' }; moved = true; if (/^(tab|seg|chip|f[a-z]+|ton|mstil|lvl.*|urteil|pack|fav|padd|setfarbe)$/.test(b.dataset.a)) ruck(); A[b.dataset.a]?.(b.dataset.v, b.dataset.x, b); } });
 document.addEventListener('input', (e) => {
   if (e.target.id === 'q') { F.q = e.target.value; abgleich($('#cards'), cards(V.page === 'pick')); }
   if (e.target.id === 'arange') { $('#amin').textContent = e.target.value; minFill(e.target); }
@@ -562,6 +563,7 @@ const boot = async (d) => {
   new Image().src = pic('_tanz');
   setTimeout(() => stage.load().catch(() => {}), 1200);
 };
+beruehrung({ wach: () => { if (R && !R.fin && !R.paused && (!ac || ac.state !== 'running')) ac = wach(toeneAn()); } });
 document.addEventListener('touchstart', () => {}, { passive: true }); // aktiviert :active auf iOS
 // Leiste wird beim Herunterscrollen kleiner und kommt beim Hochscrollen zurück
 let sy = 0; addEventListener('scroll', () => { const y = Math.max(0, scrollY), d = y - sy; if (Math.abs(d) < 8) return; sy = y; $('#nav').classList.toggle('min', d > 0 && y > 60 && y + innerHeight < document.body.scrollHeight - 40); }, { passive: true });

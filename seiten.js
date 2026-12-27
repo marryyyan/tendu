@@ -64,7 +64,7 @@ export function seiten(H) {
   const hero = () => { // ersetzt auf „Heute“ den Plan, solange ein Programm läuft
     const s = st(), x = stand(s); if (!x || x.fertig) return null; const morgen = x.heute && x.tag;
     if (x.heute || !x.tag) return { h: x.heute ? 'Für heute geschafft' : 'Heute ist Ruhetag', t: x.heute ? (morgen ? `Morgen: ${x.tag.n}` : 'Morgen ist Ruhetag') : 'Pausen gehören zum Training dazu.', b: `<button class="btn" data-a="prog">${I('weg')}Programm ansehen</button>`, a: 'prog' };
-    return { h: x.tag.n, t: `${tagName(x.d)}, ${mins(planTime(x.tag))}`, b: `<button class="btn" data-a="ptag" data-v="${x.d}">${I('play')}Training starten</button>`, a: 'prog', tag: x.d };
+    return { h: x.tag.n, t: `${tagName(x.d)}, ${mins(planTime(x.tag))}`, b: `<button class="btn" data-a="ptag" data-v="${x.d}" data-halt aria-label="Training starten, zum Starten halten">${I('play')}Zum Starten halten</button>`, a: 'prog', tag: x.d };
   };
   const banner = () => (st() && !stand(st())?.fertig ? '' : `<button class="ban" data-a="prog"><span><b>In 8 Wochen bereit für die erste Ballettstunde</b><small>Programme mit festem Plan für jeden Tag</small></span><img src="${pic('l_tendu')}" alt=""></button>`);
   const naechster = () => { const n = zahlen(prefs().week).n, e = [['eins', 1], ['drei', 3], ['zehn', 10], ['fuenfzig', 50]].find(([, x]) => n < x); if (!e) return ''; const r = e[1] - n; return `<button class="naech" data-a="erfolge"><span><b>Noch ${r} ${r === 1 ? 'Training' : 'Trainings'}</b> <span>bis „${ERF.find((x) => x[0] === e[0])[1]}“</span></span>${I('chev')}<i class="pbar" aria-hidden="true"><i style="width:${n / e[1] * 100}%"></i></i></button>`; };

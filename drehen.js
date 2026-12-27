@@ -4,7 +4,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const FIG = 'img[src*="#f="]', MIN = 84; // kleinere Vorschaubilder nur antippen
 export function drehen(stage, figur) { // figur(id) liefert die Pose wie im Bild
   let g = null, sperre = 0, raf = 0;
-  const um = (d) => { stage.st.yaw -= d * (stage.box?.classList.contains('mir') ? -1 : 1); stage.st.view(); if (!stage.run) stage.frame(); };
+  const um = (d) => { stage.ein = 0; stage.st.yaw -= d * (stage.box?.classList.contains('mir') ? -1 : 1); stage.st.view(); if (!stage.run) stage.frame(); };
   const flaeche = (im) => { // genau dort, wo das Bild die Figur zeigt
     const s = getComputedStyle(im), px = (k) => parseFloat(s[k]) || 0, W = im.clientWidth - px('paddingLeft') - px('paddingRight'), H = im.clientHeight - px('paddingTop') - px('paddingBottom'), k = Math.min(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
     const b = document.createElement('span'); b.className = 'dreh'; b.setAttribute('aria-hidden', 'true');

@@ -165,7 +165,7 @@ ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12p
 /* iOS-Verhalten */
 @media(prefers-reduced-transparency:reduce){:root{--glass:var(--card);--sheet:var(--bg)}}@media(prefers-contrast:more){:root{--glass:var(--card);--sheet:var(--bg);--soft:var(--ink);--edge:var(--ink)}}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}input,textarea{-webkit-user-select:text;user-select:text}
-button{transition:transform .15s,opacity .15s}button:active:not(:disabled):not(.grip){opacity:.65}.btn:active,.go:active,.tile:active,.picks button:active,.gpick button:active{transform:scale(.97)}.glass:active,.ic:active{transform:scale(1.07)}.tabs.glass:active{transform:none}
+button,label.btn{transition:transform .55s var(--feder,ease-out)}button:active:not(:disabled):not(.grip):not(.tb),label.btn:active{transform:scale(.94);transition:transform .12s ease-out}:is(.duo button,.tc .t,.ban,.ex .t,.opt,.naech,.leise,.ffoto,.plan>.t,.picks button):active:not(:disabled){transform:scale(.965)}.glass:active,.ic:active:not(:disabled){transform:scale(1.12)}.tabs.glass:active{transform:none}#nav .mitte:active{transform:scale(.86)}.ctl .main:active{transform:scale(.88)!important}
 main.push{animation:pin .34s cubic-bezier(.2,.8,.2,1)}main.pop{animation:pout .34s cubic-bezier(.2,.8,.2,1)}main.fade{animation:fade .2s}main.mix #rows{animation:fade .35s}@keyframes fade{from{opacity:0}}
 dialog::before{content:"";position:sticky;top:7px;z-index:3;display:block;width:38px;height:5px;margin:0 auto -5px;border-radius:3px;background:light-dark(var(--edge),var(--edge))}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -247,3 +247,11 @@ img[src*="#f="]{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-selec
 @media(max-height:620px){.ctl .main{width:64px}.pan .t{min-height:44px}}
 @media(max-width:350px){.pan .t .lang{font-size:1rem}.pan .t{gap:0}}
 .stage img{pointer-events:none}
+/* Bewegung */
+.licht{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}.licht i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,currentColor 26%,#0000),#0000)}
+[data-halt]{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;isolation:isolate}.hero [data-halt],.acts [data-halt]{position:relative}.fuell{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none}.fuell i{position:absolute;left:var(--fx);top:50%;width:210%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(var(--p));background:color-mix(in srgb,var(--wine) 68%,#fff)}.btn.o .fuell i{background:color-mix(in srgb,var(--act) 24%,var(--pink))}
+.haelt,.haelt:active{transform:scale(.95)!important;transition:transform .7s cubic-bezier(.2,.6,.3,1)!important}.hinw{position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;background:inherit;animation:pop .5s var(--feder)}
+.zi{display:inline-block}.feier{position:fixed;inset:0;width:100%;height:100%;z-index:45;overflow:hidden;pointer-events:none}.feier i{position:absolute;border-radius:4px}.feier .welle{border:4px solid var(--pop);border-radius:50%;box-sizing:border-box}
+.fin>*{animation:rise .7s var(--feder) backwards;animation-delay:calc(var(--i,0)*90ms + .1s)}.fin>img{animation-name:gross}@keyframes gross{from{opacity:0;transform:scale(.55) rotate(-9deg)}}
+dialog[open]{animation:up .55s cubic-bezier(.2,1.12,.3,1)}.sw i::after{transition:transform .5s var(--feder),width .2s}.segm>i{transition:transform .6s var(--feder)!important}.chip,.picks button{transition:transform .55s var(--feder),background .25s,color .25s}
+#nav .mitte{transition:transform .55s var(--feder)}
