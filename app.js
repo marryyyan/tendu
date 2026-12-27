@@ -23,7 +23,7 @@ import { LEN, sound, accord, off, replay } from './intro.js';
 const $ = (q, r = document) => r.querySelector(q);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pic = (id) => `${eigen(id) || `thumbs/${farbe()}/${id}.webp`}#f=${id}`; // die Standard-Tänzerin liegt je Farbwelt bereit, andere zeichnet das Handy selbst
-const img = (id) => `<img src="${pic(id)}" alt="" loading="lazy">`;
+const img = (id, spaet) => `<img src="${pic(id)}" alt=""${spaet ? ' loading="lazy"' : ''}>`; // spaet nur in der langen Übungsliste
 const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const mins = (s) => `${Math.max(1, Math.round(s / 60))} Min.`;
 const amount = (it) => (BY[it.e].ty === 't' ? `${it.v} s` : `${it.v} ×`) + (BY[it.e].s ? ' je Seite' : '');
@@ -172,7 +172,7 @@ function cards(pick) {
   const l = EX.filter(match), fv = fav(), plan = pick && get(V.id), cnt = {};
   if (plan) plan.items.forEach((i) => { cnt[i.e] = (cnt[i.e] || 0) + 1; });
   if (!l.length) return `<div class="sec"><div class="empty"><h3>Keine Übung passt zu allen Filtern</h3><button class="btn" data-a="fclear">Filter zurücksetzen</button></div></div>`;
-  const card = (e) => `<div class="ex"><button class="t" data-a="ex" data-v="${e.id}"><span class="pic">${img(e.id)}</span><span><b>${e.n}</b><small>${LEVELS[e.lv]}, ${amount(item(e.id))}</small></span></button>
+  const card = (e) => `<div class="ex"><button class="t" data-a="ex" data-v="${e.id}"><span class="pic">${img(e.id, 1)}</span><span><b>${e.n}</b><small>${LEVELS[e.lv]}, ${amount(item(e.id))}</small></span></button>
     ${pick ? `<button class="plus ${cnt[e.id] ? 'on' : ''}" data-a="padd" data-v="${e.id}" aria-label="${e.n} hinzufügen">${cnt[e.id] ? cnt[e.id] : I('plus')}</button>` : fv.has(e.id) ? `<svg class="fv" viewBox="0 0 24 24" aria-label="Favorit">${P.heart}</svg>` : ''}</div>`;
   return Object.keys(GROUPS).map((g) => { const x = l.filter((e) => e.g === g); return x.length ? `<section><h2 class="w" style="padding-top:26px">${GROUPS[g]}</h2><div class="grid">${x.map(card).join('')}</div></section>` : ''; }).join('');
 }
@@ -310,7 +310,8 @@ const stage = {
     try { await this.load(); await this.zieh(opt.wer || figur()); } catch { return false; } // Standbild bleibt sichtbar
     if (k !== this.tok || !box.isConnected) return false;
     this.ro.disconnect(); this.box = box; this.opt = opt; this.clock = 0; this.von = null; this.force = false; box.prepend(this.c); this.st.set(ex); this.ro.observe(box);
-    this.ein = opt.still || opt.wer || calm.matches ? 0 : performance.now(); this.play(!calm.matches && !opt.still); this.frame(); void this.c.offsetWidth; box.classList.add('on'); return true;
+    this.ein = opt.still || opt.wer || calm.matches ? 0 : performance.now(); this.play(!calm.matches && !opt.still); this.frame(); void this.c.offsetWidth; box.classList.add('on');
+    [60, 350, 900].forEach((t) => setTimeout(() => { if (this.box === box && !this.run) this.frame(); }, t)); return true; // Safari zeigt das erste stehende Bild sonst manchmal erst nach einer Berührung
   },
   wechsel(opt) { // andere Bewegung für dieselbe Figur: von der jetzigen Haltung aus weiter
     if (!this.box || JSON.stringify(opt) === JSON.stringify(this.opt)) return; this.von = this.stufe(); this.opt = opt; this.clock = 0;
@@ -565,17 +566,21 @@ document.addEventListener('change', (e) => { if (e.target.id === 'arange') setPr
 // ---------- Start ----------
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ V, F, auto, ob }));
+// Kommen die eigenen Bilder verspätet aus dem Speicher, tauscht die Seite sie sofort ein, nicht erst beim nächsten Tippen
+const nachher = () => { if (flow.hidden && player.hidden && !dlg.open && !drag) render(true); };
+// Der Vorhang öffnet sich erst, wenn die sichtbaren Bilder fertig sind (höchstens 2 Sekunden)
+const bereit = (wo) => Promise.race([Promise.all([...wo.querySelectorAll('img')].filter((i) => i.getBoundingClientRect().top < innerHeight).map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 2000))]);
 const boot = async (d) => {
   const t0 = performance.now(), klang = prefs().jingle !== false;
   paint(farbe()); if (d?.V) document.getElementById('splash')?.remove(); else sound(klang);
   if (d?.V) { V = d.V; F = { ...F0(), ...d.F }; auto = d.auto || null; }
-  altes(); if (figur() !== STANDARD) await Promise.race([lade(figur(), farbe()).catch(() => false), new Promise((r) => setTimeout(r, 1500))]);
+  altes(); if (figur() !== STANDARD) { let da = false; const l = lade(figur(), farbe()).catch(() => false).then((ok) => { if (da && ok) nachher(); }); await Promise.race([l, new Promise((r) => setTimeout(r, 1500))]); da = true; }
   neueErfolge(prefs().week); if (V.page === 'fotos') X.ladFotos();
   render(); if (d?.neu) scrollTo(0, d.y || 0);
   connect(() => { paint(farbe()); if (ob?.step === 0 && !moved && prefs().onb) closeFlow(); if (flow.hidden && player.hidden && !dlg.open && !drag && !/^(pname|q|arange|lq|mvol)$/.test(document.activeElement?.id)) render(true); });
   if (window.claude && !prefs().onb) for (let i = 0; i < 25 && !status.cloud; i++) await new Promise((r) => setTimeout(r, 100)); // erst schauen, ob im Konto schon etwas liegt
   if (d?.ob) { ob = d.ob; openFlow(); } else if (!prefs().onb) openFlow();
-  await off(LEN - (performance.now() - t0)); setTimeout(() => player.hidden && leiste(), 700);
+  await bereit(main); await off(LEN - (performance.now() - t0)); setTimeout(() => player.hidden && leiste(), 700);
   if (figur() !== STANDARD && !eigen('_tanz') && flow.hidden) await figurSicher();
   if (prefs().onb && flow.hidden && player.hidden && !dlg.open && offen()) wfrag();
   new Image().src = pic('_tanz');

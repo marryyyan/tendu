@@ -40,10 +40,12 @@ let db, urls = null, roh = null, neuT = 0; const K = (p, f) => `${p}/${f}`;
 const open = () => (db ||= new Promise((ok, no) => { const r = indexedDB.open('tendu-bilder', 1); r.onupgradeneeded = () => r.result.createObjectStore('b', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }).catch((e) => { db = null; throw e; }));
 const tx = async (mode, f) => { const d = await open(); return new Promise((ok, no) => { const t = d.transaction('b', mode), r = f(t.objectStore('b')); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); };
 export const eigen = (id) => urls?.[id];
+// Das große Startbild steckt direkt in der Seite, so ist es ohne Umweg sofort da und kann nicht verloren gehen
+const direkt = (v) => { const b = new Uint8Array(v.b); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return `data:${v.t};base64,${btoa(s)}`; };
 function setze(bilder) {
-  const alt = urls; roh = bilder; urls = bilder && Object.fromEntries(Object.entries(bilder).map(([k, v]) => [k, URL.createObjectURL(new Blob([v.b], { type: v.t }))]));
+  const alt = urls; roh = bilder; urls = bilder && Object.fromEntries(Object.entries(bilder).map(([k, v]) => [k, k === '_hero' ? direkt(v) : URL.createObjectURL(new Blob([v.b], { type: v.t }))]));
   const h = document.documentElement; if (urls?._tanz) { h.style.setProperty('--tanz', `url(${urls._tanz})`); h.dataset.eigen = ''; } else { h.style.removeProperty('--tanz'); delete h.dataset.eigen; }
-  if (alt) setTimeout(() => Object.values(alt).forEach((u) => URL.revokeObjectURL(u)), 4000);
+  if (alt) setTimeout(() => Object.values(alt).forEach((u) => u.startsWith('blob:') && URL.revokeObjectURL(u)), 4000);
 }
 // iOS wirft im Hintergrund manchmal die Adressen der eigenen Bilder weg, dann bliebe die Figur leer. Aus den Daten im Arbeitsspeicher entstehen neue.
 const kennt = (im) => decodeURIComponent((im.getAttribute('src') || '').split('#f=')[1] || ''), eigenes = (im) => (im.getAttribute('src') || '').startsWith('blob:') && kennt(im), fehl = new WeakMap();
@@ -53,7 +55,7 @@ document.addEventListener('error', (e) => {
   if (n > 2 || !urls?.[id]) im.src = `thumbs/${document.documentElement.dataset.farbe}/${id}.webp#f=${id}`; // klappt es gar nicht, zeigt das mitgelieferte Bild die Figur
   else if (!im.getAttribute('src').startsWith(urls[id]) || performance.now() - neuT < 1500) im.src = `${urls[id]}#f=${id}`; else frisch();
 }, true);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && urls?._hero) fetch(urls._hero).then((r) => r.blob()).catch(() => { if (urls) frisch(); }); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && urls?._tanz) fetch(urls._tanz).then((r) => r.blob()).catch(() => { if (urls) frisch(); }); });
 export const standard = () => setze(null);
 export async function lade(p, f) { const r = await tx('readonly', (s) => s.get(K(p, f))); if (r?.stand !== STAND) return false; setze(r.b); return true; }
 export async function erzeuge(p, f, melde = () => {}) {
