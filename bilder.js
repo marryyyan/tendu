@@ -62,6 +62,7 @@ async function heil(b) {
   try { await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; if (n > 20) return b; } catch { /* unlesbar */ }
   return { ...b, _hero: b.attitude };
 }
+export const bilderWeg = () => tx('readwrite', (s) => s.clear());
 export const standard = () => setze(null);
 export async function lade(p, f) { const r = await tx('readonly', (s) => s.get(K(p, f))); if (r?.stand !== STAND) return false; setze(await heil(r.b)); return true; }
 export async function erzeuge(p, f, melde = () => {}) {

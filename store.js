@@ -21,6 +21,8 @@ async function flush() {
   }
 }
 addEventListener('pagehide', flush);
+// Alles auf Anfang: danach muss die Seite neu geladen werden
+export function leeren() { clearTimeout(tm); col = null; dirty.clear(); S.items = {}; try { [KEY, 'tendu.weiter'].forEach((k) => localStorage.removeItem(k)); sessionStorage.removeItem('tendu.neu'); } catch { /* privater Modus */ } }
 // Sicherung als Text: zum Mitnehmen auf ein anderes Gerät oder in die installierte App
 export const backup = () => JSON.stringify({ app: 'dehnstudio', items: Object.fromEntries(Object.entries(S.items).filter(([, v]) => !v.del)) });
 export function restore(text, known) { // gibt { plan, log } zurück oder wirft bei fremdem Inhalt
