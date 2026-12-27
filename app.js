@@ -86,8 +86,8 @@ const uebungDesTages = () => { const l = EX.filter((e) => e.lv <= (level() ?? 0)
 // „Heute“: der nächste Schritt, etwas Kurzes, die Woche, Übung und Wort des Tages, höchstens ein Vorschlag
 function home() {
   const own = list('plan').sort((a, b) => b.u - a.u), lv = level(), mine = own.find((p) => p.items.length), top = mine || vorlagen()[0], w = week(), pr = X.hero(), of = !R && offen(), ziel = prefs().week, z = zw(), ue = uebungDesTages();
-  const h = of ? { a: 'wfrag', k: 'Noch nicht fertig', h: esc(of.p.n), t: `${of.done.length} von ${of.p.items.length} Übungen geschafft`, b: `<button class="btn" data-a="wja" data-halt aria-label="Weitermachen, zum Weitermachen halten">${I('play')}Zum Weitermachen halten</button>` }
-    : pr ? { ...pr, k: PROGRAMS[get('prog').p].n } : { a: mine ? 'edit' : 'tpl', v: esc(top.id), k: 'Dein nächstes Training', h: esc(top.n), t: `${mins(planTime(top))}, ${top.items.length} Übungen`, b: `<button class="btn" data-a="start" data-v="${esc(top.id)}" data-halt aria-label="Training starten, zum Starten halten">${I('play')}Zum Starten halten</button>` };
+  const h = of ? { a: 'wfrag', k: 'Noch nicht fertig', h: esc(of.p.n), t: `${of.done.length} von ${of.p.items.length} Übungen geschafft`, b: `<button class="btn" data-a="wja">${I('play')}Weitermachen</button>` }
+    : pr ? { ...pr, k: PROGRAMS[get('prog').p].n } : { a: mine ? 'edit' : 'tpl', v: esc(top.id), k: 'Dein nächstes Training', h: esc(top.n), t: `${mins(planTime(top))}, ${top.items.length} Übungen`, b: `<button class="btn" data-a="start" data-v="${esc(top.id)}">${I('play')}Training starten</button>` };
   const tipp = X.monatBanner() || X.messBanner() || install() || (!prefs().look && !prefs().lkneu ? `<button class="ban kl" data-a="figur">${T('person')}<span><b>Gestalte deine Tänzerin</b><small>Gesicht, Hautton, Frisur und Haarfarbe</small></span>${I('chev')}</button>` : '') || X.banner();
   return `${kopfzeile('Heute', new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="ic glass gear" data-a="set" aria-label="Einstellungen">${I('gear')}</button>`)}
   <div class="hero"><img src="${pic('_hero')}" alt=""><button class="t" data-a="${h.a}" ${h.v ? `data-v="${h.v}"` : ''}><small>${h.k}</small><h2>${h.h}</h2><span>${h.t}</span></button>${h.b}</div>
@@ -527,7 +527,7 @@ const A = {
   info, pp: () => pause(!R.paused), skip: () => { weiter(); enter(R.k, 'work'); }, ok: () => { weiter(); done(); },
   nx: () => { weiter(); enter(R.k + 1, 'rest'); }, pv: () => { weiter(); enter(R.ph === 'work' ? R.k : Math.max(0, R.k - 1), 'rest'); },
   snd: () => A.tonNeu(1),
-  quit: () => { pause(true); open(`<div class="body"><h2>Training beenden?</h2><p class="soft">${R.done.size ? 'Was du bis jetzt geschafft hast, kommt in deinen Verlauf.' : 'Du hast noch keine Übung abgeschlossen.'}</p><div class="acts"><button class="btn o" data-a="qyes" data-halt aria-label="Training beenden, zum Beenden halten">Zum Beenden halten</button><button class="btn" data-a="qno">Weiter üben</button></div></div>`, 'quit'); },
+  quit: () => { pause(true); open(`<div class="body"><h2>Training beenden?</h2><p class="soft">${R.done.size ? 'Was du bis jetzt geschafft hast, kommt in deinen Verlauf.' : 'Du hast noch keine Übung abgeschlossen.'}</p><div class="acts"><button class="btn o" data-a="qyes">Beenden</button><button class="btn" data-a="qno">Weiter üben</button></div></div>`, 'quit'); },
   qyes: () => { log(); if (R.done.size) { X.fertig(R); neueErfolge(prefs().week); } close(); bye(); }, qno: () => { close(); pause(false); }, bye, keep: () => { newPlan(freeName(R.p.n), R.p.items, R.p.rest); bye(); toast('Unter „Meine Pläne“ gespeichert'); },
   knips: () => { // nach dem Training oder im Fotovergleich
     const da = R?.fin ? Object.keys(MOTIV).find((k) => R.p.items.some((i) => i.e === MOTIV[k][1])) : '', b = $('.ffoto', player); ac = wach(true);

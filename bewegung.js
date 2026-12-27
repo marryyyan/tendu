@@ -1,5 +1,5 @@
-// Bewegungssprache von Tendu: Alles federt gleich, Berührungen leuchten am Finger auf, Wichtiges wird gehalten, Geschafftes wird gefeiert.
-// Bei „Bewegung reduzieren“ passiert nichts davon, dann genügt überall ein Tippen.
+// Bewegungssprache von Tendu: Alles federt gleich, Berührungen leuchten am Finger auf, Geschafftes wird gefeiert.
+// Bei „Bewegung reduzieren“ passiert nichts davon.
 export const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
 const FEDER = CSS.supports?.('transition-timing-function', 'linear(0, 1)') ? 'linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1)' : 'cubic-bezier(.3,1.5,.5,1)';
 const WEICH = 'cubic-bezier(.2,.8,.2,1)', spiel = (e, k, o) => (ruhig.matches || !e?.animate ? null : e.animate(k, { easing: WEICH, ...o }));
@@ -8,30 +8,6 @@ export const finger = { x: innerWidth / 2, y: innerHeight * .7 };
 
 let schalter; // kleines Vibrieren: iPhones geben es beim Umlegen eines Schalters
 export function tick() { try { if (navigator.vibrate) return void navigator.vibrate(8); if (!schalter) { schalter = document.createElement('label'); schalter.setAttribute('aria-hidden', 'true'); schalter.style.display = 'none'; schalter.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.head.append(schalter); } schalter.click(); } catch { /* nur Zugabe */ } }
-
-// ---------- Halten ----------
-let halt = null, frei = null, schonmal = -1e9;
-const HALT = 700;
-function haltStart(b, e) {
-  const f = document.createElement('span'), r = b.getBoundingClientRect(); f.className = 'fuell'; f.setAttribute('aria-hidden', 'true');
-  f.style.setProperty('--fx', `${e.clientX - r.left}px`); f.innerHTML = '<i></i>'; b.prepend(f); b.classList.add('haelt');
-  halt = { b, f, id: e.pointerId, x: e.clientX, y: e.clientY, p: 0, l: performance.now(), t0: performance.now() }; const h = halt;
-  const lauf = () => { if (halt !== h && !h.zurueck || h.fertig) return; const n = performance.now(), d = (n - h.l) / HALT; h.l = n; h.p = h.zurueck ? h.p - d * 2.4 : h.p + d;
-    f.style.setProperty('--p', Math.max(0, Math.min(1, h.p)));
-    if (h.zurueck && h.p <= 0) { f.remove(); if (halt !== h) b.classList.remove('haelt'); return; }
-    if (h.fertig) return; if (!h.zurueck && h.p >= 1) return haltVoll(h);
-    requestAnimationFrame(lauf); };
-  requestAnimationFrame(lauf);
-}
-function haltVoll(h) {
-  halt = null; h.fertig = true; h.b.classList.remove('haelt'); h.f.style.setProperty('--p', 1); tick(); spiel(h.b, [{ transform: 'scale(.95)' }, { transform: 'scale(1.05)', offset: .5 }, { transform: 'none' }], { duration: 260 });
-  setTimeout(() => { h.f.remove(); frei = h.b; h.b.click(); frei = null; }, 110);
-}
-function haltEnde(tipp) {
-  const h = halt; if (!h) return; if (tipp && performance.now() - h.t0 >= HALT) return haltVoll(h); /* es zählt die Zeit, auch wenn das Bild gerade ruckelt */ halt = null; h.zurueck = true; h.l = performance.now(); h.b.classList.remove('haelt'); if (!tipp) return;
-  spiel(h.b, [0, -7, 6, -4, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 380, easing: 'ease-out' }); hinweis(h.b); schonmal = performance.now();
-}
-function hinweis(b) { let s = b.querySelector('.hinw'); if (!s) { s = document.createElement('span'); s.className = 'hinw'; s.textContent = 'Gedrückt halten'; b.append(s); } b.classList.add('sagt'); clearTimeout(b.hinw); b.hinw = setTimeout(() => { b.classList.remove('sagt'); s.remove(); }, 1500); }
 
 // ---------- Berührung ----------
 const LICHT = '.btn,.chip,.duo button,.tc .t,.ban,.ex .t,.picks button,.gpick button,.tile,.opt,.plan>.t,.go,.ctl .sq,.ffoto,.naech,.leise,.segm button,.urteil button';
@@ -43,17 +19,9 @@ function licht(b, e) {
 export function beruehrung({ wach }) {
   addEventListener('pointerdown', (e) => {
     finger.x = e.clientX; finger.y = e.clientY; if (ruhig.matches || e.button || !e.isPrimary) return; const b = e.target.closest?.('button,label.btn'); if (!b || b.disabled) return;
-    if (b.dataset.halt !== undefined) { if (performance.now() - schonmal < 3000) return; haltStart(b, e); } else if (b.matches(LICHT)) licht(b, e); // zweimal kurz tippen geht auch, für Vorleser und Schalterbedienung
+    if (b.matches(LICHT)) licht(b, e);
   }, true);
-  addEventListener('pointermove', (e) => { if (halt && e.pointerId === halt.id && Math.hypot(e.clientX - halt.x, e.clientY - halt.y) > 34) haltEnde(); }, true);
-  const los = (e) => { if (halt && e.pointerId === halt.id) haltEnde(e.type === 'pointerup'); };
-  addEventListener('pointerup', los, true); addEventListener('pointercancel', los, true);
   for (const t of ['pointerup', 'touchend']) addEventListener(t, () => wach(), true); // Ton darf auf dem iPhone erst beim Loslassen beginnen
-  addEventListener('click', (e) => {
-    const b = e.target.closest?.('[data-halt]'); if (!b || b === frei || ruhig.matches || !e.detail) return; // Tastatur löst direkt aus
-    if (performance.now() - schonmal < 3000 && performance.now() - schonmal > 60) { schonmal = -1e9; return; } e.stopPropagation(); e.preventDefault();
-  }, true);
-  addEventListener('contextmenu', (e) => { if (e.target.closest?.('[data-halt]')) e.preventDefault(); });
 }
 
 // ---------- Übergänge ----------

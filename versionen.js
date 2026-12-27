@@ -1,5 +1,6 @@
 // Steht ganz unten in den Einstellungen. Bei jeder Veröffentlichung oben eine Version ergänzen: Nummer, Datum, was neu ist.
 export const VERSIONEN = [
+  ['2.0.1', '2026-12-27', ['Training starten und beenden geht wieder mit einem Tippen']],
   ['2.0', '2026-12-27', ['Neue Bewegungssprache: Knöpfe federn und leuchten am Finger auf', 'Training startest und beendest du durch Halten', 'Seiten bauen sich nacheinander auf, die Tänzerin dreht sich herein', 'Satinbänder und Konfetti, wenn du fertig bist']],
   ['1.9.1', '2026-12-27', ['Figur bleibt beim Drehen im Training sichtbar', 'Wände verdecken die Figur beim Drehen nicht mehr']],
   ['1.9', '2026-12-27', ['Figuren bewegen sich im Training fließend, ohne Sprünge', 'Musik läuft durch', 'Trainingsansicht viel einfacher: bleibt hell, Erklärung hinter dem i, kein zweiter Timer vor der Übung']],
