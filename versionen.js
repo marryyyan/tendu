@@ -1,5 +1,6 @@
 // Steht ganz unten in den Einstellungen. Bei jeder Veröffentlichung oben eine Version ergänzen: Nummer, Datum, was neu ist.
 export const VERSIONEN = [
+  ['2.6', '2026-12-27', ['Während der Übung springt unter der Zahl ein Ball im Takt der Musik hin und her']],
   ['2.5', '2026-12-27', ['Bei Übungen mit Wiederholungen wartet unten die nächste Übung, antippen heißt fertig', 'Danach drängt kein Countdown mehr, du startest selbst', 'Kein Konfetti mehr']],
   ['2.4.2', '2026-12-27', ['Das große Bild auf „Heute“ braucht keine Berührung mehr, um zu erscheinen', 'Bereiche, die ganz auf den Bildschirm passen, lassen sich nicht mehr verschieben']],
   ['2.4.1', '2026-12-27', ['Abzeichen aufgeräumt: Figuren und Gegenstände sitzen sauber in der Medaille', 'Das Bild auf „Heute“ ist beim Öffnen sofort da']],

@@ -6,7 +6,7 @@ export const STILE = {
   flott: { n: 'Flotter', beat: .46, zahl: 4, skala: [74, 76, 78, 79, 81, 83, 86, 88], hell: 1500, ch: [[38, 62, 66, 69], [45, 61, 64, 69], [47, 62, 66, 71], [43, 62, 67, 71], [38, 62, 66, 69], [40, 59, 64, 67], [45, 61, 64, 67], [38, 62, 66, 69]] }, // D, A, Bm, G, D, Em, A7, D
 };
 let stil = STILE.walzer;
-let ac, out, wet, wave, iv = 0, bar = 0, at = 0, mel = 3, vol = .5, low = 1, back = 0;
+let ac, out, wet, wave, plan = [], n0 = 0, iv = 0, bar = 0, at = 0, mel = 3, vol = .5, low = 1, back = 0;
 function setup(c) {
   if (ac === c) return; ac = c; out = c.createGain(); out.gain.value = 0; out.connect(c.destination);
   wet = c.createConvolver(); const n = c.sampleRate * 2.6, b = c.createBuffer(2, n, c.sampleRate);
@@ -37,6 +37,7 @@ function takt() {
     note(bass, at + h(), .15, 3.4); for (const b of [1, 2]) c.forEach((m, i) => note(m, at + b * B + i * .02 + h(), .045 + Math.random() * .012, 1.9));
     if (!ruhe) for (const b of [0, 1, 2]) if (Math.random() < (b ? .34 : .85)) melodie(b, c, at + b * B + h(), .1, 2.8, !b);
   }
+  const s = B < .7 ? 2 : 1; plan.push({ at, d: B * s, n: n0 }); if (plan.length > 8) plan.shift(); n0 += stil.zahl / s; // Schläge fürs Auge, bei flotter Musik jeder zweite
   bar++; at += stil.zahl * B;
 }
 const set = (s = .5) => { if (!ac) return; const t = ac.currentTime; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(iv ? vol * 1.5 * low : 0, t, s / 3); };
@@ -47,5 +48,8 @@ export const musik = {
   stop(s = .7) { if (!iv) return; clearInterval(iv); iv = 0; clearTimeout(back); set(s); },
   volume(v) { vol = v; set(.2); },
   leise(sek) { if (!iv) return; low = .5; set(.5); clearTimeout(back); back = setTimeout(() => { low = 1; set(1); }, sek * 1000); }, // für Wechsel und Ansagen
+  schlag() { // gerade hörbare Stelle in Schlägen, z. B. 12,5 = genau zwischen zwei Schlägen; null ohne Musik
+    if (!iv || ac.state !== 'running') return null; const t = ac.currentTime - (ac.outputLatency || ac.baseLatency || 0); let p = null; for (const x of plan) if (x.at <= t) p = x; return p && t - p.at < p.d * 5 ? { n: p.n + (t - p.at) / p.d, d: p.d } : null;
+  },
   get pegel() { return iv ? low : 0; },
 };

@@ -10,7 +10,7 @@ import { abgleich } from './abgleich.js';
 import { loader, gestures, haltFest } from './flow.js';
 import { laut, wach, ruhe } from './ton.js';
 import { kamera, kameraAuf } from './kamera.js';
-import { beruehrung, finger, oeffne, auftritt, blatt, wechsel, ziffern, tick as ruck, huepf } from './bewegung.js';
+import { beruehrung, finger, oeffne, auftritt, blatt, wechsel, ziffern, pingpong, tick as ruck, huepf } from './bewegung.js';
 import { drehen } from './drehen.js';
 import { abz, neigen } from './abzeichen.js';
 import { tabbar } from './tabbar.js';
@@ -365,7 +365,7 @@ function los(p, w) {
   const steps = []; p.items.forEach((it, i) => (BY[it.e].s ? [1, 2] : [0]).forEach((side) => steps.push({ it: { ...it }, i, side })));
   R = { p, steps, k: 0, ph: 'rest', left: 0, total: 0, paused: false, active: w?.active || 0, done: new Set(w?.done), t: performance.now() }; if (!w) { const o = offen(); if (o) eintrag(o); vergiss(); }
   if (dlg.open) { dlg.removeAttribute('data-n'); dlg.close(); }
-  toastEl.classList.remove('on'); player.hidden = false; oeffne(player); leiste(false); main.inert = $('#nav').inert = true; document.body.style.overflow = 'hidden'; wake(true); musikAn(); enter(Math.min(w?.k || 0, steps.length - 1), 'rest'); clearInterval(R.iv); R.iv = setInterval(tick, 100);
+  toastEl.classList.remove('on'); player.hidden = false; oeffne(player); leiste(false); main.inert = $('#nav').inert = true; document.body.style.overflow = 'hidden'; wake(true); musikAn(); enter(Math.min(w?.k || 0, steps.length - 1), 'rest'); clearInterval(R.iv); R.iv = setInterval(tick, 100); { const r = R; pingpong(() => (R !== r || r.fin ? false : $('.pp', player)), { schlag: () => musik.schlag(), laeuft: () => R.ph === 'work' && !R.paused && !R.lesen }); }
 }
 let probeT = 0;
 const probe = () => { if (R) return; if (!(ac = wach())) return; clearTimeout(probeT); musik.start(ac, X.vol()); probeT = setTimeout(() => { if (!R) { musik.stop(2); ruhe(2500); } }, 8000); };
@@ -406,6 +406,7 @@ function draw() {
   const pan = `<div class="t"><h2${e.n.length > 22 ? ' class="lang"' : ''}>${e.n}</h2><button class="ic" data-a="info" aria-label="Erklärung zu ${e.n}">${I('info')}</button></div>
   <p class="lage">${[lage, s.side && !(rest && s.side === 2 && (R.warte || !R.paused)) ? `Seite ${s.side} von 2` : ''].filter(Boolean).join(', ') || (reps ? 'In deinem Tempo' : 'Halten und ruhig atmen')}</p>
   <div class="clock" role="timer">${reps ? `<span>${s.it.v}</span><small>Mal</small>` : `<span id="clk">${mmss(rest ? s.it.v : R.left)}</span>`}</div>
+  <div class="pp${rest ? ' aus' : ''}" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="ctl"><button class="sq" data-a="pv" aria-label="Zurück">${I('prev')}</button>
   <button class="main ${cd ? 'gleich' : reps && !rest ? 'neben' : ''}" data-a="${rest && (R.warte || !R.paused) ? 'skip' : 'pp'}" style="--fort:${rest ? R.left / R.total : 0}" aria-label="${R.warte ? 'Jetzt starten' : R.paused ? 'Weiter' : rest ? 'Jetzt starten' : 'Pause'}">${cd ? '<svg class="vorlauf" viewBox="0 0 102 102" aria-hidden="true"><circle cx="51" cy="51" r="48"/><circle cx="51" cy="51" r="48" pathLength="100"/></svg>' : ''}${cd ? `<span class="zahl" id="vor" aria-hidden="true">${Math.ceil(R.left)}</span>` : I(R.paused || R.warte ? 'play' : 'pause')}</button>
   <button class="sq" data-a="nx" aria-label="Überspringen">${I('next')}</button></div>
