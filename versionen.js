@@ -1,5 +1,6 @@
 // Steht ganz unten in den Einstellungen. Bei jeder Veröffentlichung oben eine Version ergänzen: Nummer, Datum, was neu ist.
 export const VERSIONEN = [
+  ['2.6.2', '2026-12-27', ['Der Tropfen läuft einmal ganz um den Pause-Knopf und dann in die andere Richtung zurück', 'Nach dem Weitertippen zählt der Kreis kurz 3, 2, 1']],
   ['2.6.1', '2026-12-27', ['Statt des Balls kreist ein Tropfen im Takt der Musik um den Pause-Knopf']],
   ['2.6', '2026-12-27', ['Während der Übung springt unter der Zahl ein Ball im Takt der Musik hin und her']],
   ['2.5', '2026-12-27', ['Bei Übungen mit Wiederholungen wartet unten die nächste Übung, antippen heißt fertig', 'Danach drängt kein Countdown mehr, du startest selbst', 'Kein Konfetti mehr']],

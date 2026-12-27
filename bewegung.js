@@ -51,15 +51,15 @@ export function ziffern(el, neu, eilig) { // nur die Ziffer, die sich ändert, r
 export const huepf = (el) => spiel(el, [{ transform: 'scale(.7)' }, { transform: 'none' }], { duration: 700, easing: FEDER });
 
 // ---------- Tropfen im Takt ----------
-// Ein Tropfen kreist um den Pause-Knopf: Auf dem Schlag der Musik ist er langsam und rund, dazwischen schnell und lang gezogen. Ohne Musik kreist er ruhig weiter.
+// Ein Tropfen kreist um den Pause-Knopf: eine ganze Runde herum, oben umdrehen, dieselbe Runde zurück. Umgedreht wird auf der Eins des Takts, unten ist er am schnellsten. Ohne Musik schwingt er ruhig weiter.
 export const TROPFEN = 26;
-const dreh = (ph) => 180 * (ph - .88 * Math.sin(2 * Math.PI * ph) / (2 * Math.PI)); // eine halbe Runde je Schlag
+const dreh = (ph) => 180 * (1 - Math.cos(Math.PI * ph)); // 0 bis 360 Grad und zurück
 export function tropfen(el, { schlag, laeuft }) { // el() liefert das aktuelle Feld oder null, false beendet
   let ph = 0, t = performance.now(); if (ruhig.matches) return;
   const f = (n) => {
     const e = el(); if (e === false) return; requestAnimationFrame(f); const dt = Math.min(.1, (n - t) / 1000); t = n;
-    if (laeuft()) { const s = schlag(); ph += dt / (s?.d || 1); if (s) { const d = ((s.n - ph + 1) % 2 + 2) % 2 - 1; ph += Math.abs(d) < .04 ? d : d * Math.min(1, dt * 5); } }
-    if (e) for (let i = 0; i < TROPFEN; i++) e.children[i].style.transform = `rotate(${dreh(ph - i * .0075).toFixed(2)}deg)`;
+    if (laeuft()) { const s = schlag(); ph += dt / (s?.d || 2); if (s) { const d = ((s.n - ph + 1) % 2 + 2) % 2 - 1; ph += Math.abs(d) < .04 ? d : d * Math.min(1, dt * 5); } }
+    if (e) for (let i = 0; i < TROPFEN; i++) e.children[i].style.transform = `rotate(${dreh(ph - i * .0045).toFixed(2)}deg)`;
   };
   requestAnimationFrame(f);
 }
