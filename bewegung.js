@@ -50,16 +50,16 @@ export function ziffern(el, neu, eilig) { // nur die Ziffer, die sich ändert, r
 }
 export const huepf = (el) => spiel(el, [{ transform: 'scale(.7)' }, { transform: 'none' }], { duration: 700, easing: FEDER });
 
-// ---------- Ping-Pong ----------
-// Der Ball fliegt unter der Zahl hin und her und berührt die Schläger genau auf dem Schlag der Musik. Ohne Musik schwingt er ruhig weiter.
-export function pingpong(el, { schlag, laeuft }) { // el() liefert das aktuelle Feld oder null, false beendet
-  let ph = 0, t = performance.now(), an = null, seite = -1; if (ruhig.matches) return;
+// ---------- Tropfen im Takt ----------
+// Ein Tropfen kreist um den Pause-Knopf: Auf dem Schlag der Musik ist er langsam und rund, dazwischen schnell und lang gezogen. Ohne Musik kreist er ruhig weiter.
+export const TROPFEN = 26;
+const dreh = (ph) => 180 * (ph - .88 * Math.sin(2 * Math.PI * ph) / (2 * Math.PI)); // eine halbe Runde je Schlag
+export function tropfen(el, { schlag, laeuft }) { // el() liefert das aktuelle Feld oder null, false beendet
+  let ph = 0, t = performance.now(); if (ruhig.matches) return;
   const f = (n) => {
-    const e = el(); if (e === false) return; requestAnimationFrame(f); const dt = Math.min(.1, (n - t) / 1000); t = n; if (!e) return;
+    const e = el(); if (e === false) return; requestAnimationFrame(f); const dt = Math.min(.1, (n - t) / 1000); t = n;
     if (laeuft()) { const s = schlag(); ph += dt / (s?.d || 1); if (s) { const d = ((s.n - ph + 1) % 2 + 2) % 2 - 1; ph += Math.abs(d) < .04 ? d : d * Math.min(1, dt * 5); } }
-    const i = Math.floor(ph), p = ph - i, hin = i % 2 === 0, w = e.clientWidth - 40, x = (hin ? p : 1 - p) * w, y = -4 * p * (1 - p) * (e.clientHeight - 16), q = Math.max(0, 1 - Math.min(p, 1 - p) * 14);
-    e.children[1].style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(1 - q * .22).toFixed(3)},${(1 + q * .14).toFixed(3)})`;
-    if (an !== e) { an = e; seite = i; } else if (i !== seite) { seite = i; spiel(e.children[hin ? 0 : 2], [{ transform: `translateX(${hin ? -5 : 5}px) scaleY(1.12)`, backgroundColor: 'var(--pop)' }, { transform: 'none' }], { duration: 420 }); }
+    if (e) for (let i = 0; i < TROPFEN; i++) e.children[i].style.transform = `rotate(${dreh(ph - i * .0075).toFixed(2)}deg)`;
   };
   requestAnimationFrame(f);
 }

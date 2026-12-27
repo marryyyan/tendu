@@ -10,7 +10,7 @@ import { abgleich } from './abgleich.js';
 import { loader, gestures, haltFest } from './flow.js';
 import { laut, wach, ruhe } from './ton.js';
 import { kamera, kameraAuf } from './kamera.js';
-import { beruehrung, finger, oeffne, auftritt, blatt, wechsel, ziffern, pingpong, tick as ruck, huepf } from './bewegung.js';
+import { beruehrung, finger, oeffne, auftritt, blatt, wechsel, ziffern, tropfen, TROPFEN, tick as ruck, huepf } from './bewegung.js';
 import { drehen } from './drehen.js';
 import { abz, neigen } from './abzeichen.js';
 import { tabbar } from './tabbar.js';
@@ -365,12 +365,13 @@ function los(p, w) {
   const steps = []; p.items.forEach((it, i) => (BY[it.e].s ? [1, 2] : [0]).forEach((side) => steps.push({ it: { ...it }, i, side })));
   R = { p, steps, k: 0, ph: 'rest', left: 0, total: 0, paused: false, active: w?.active || 0, done: new Set(w?.done), t: performance.now() }; if (!w) { const o = offen(); if (o) eintrag(o); vergiss(); }
   if (dlg.open) { dlg.removeAttribute('data-n'); dlg.close(); }
-  toastEl.classList.remove('on'); player.hidden = false; oeffne(player); leiste(false); main.inert = $('#nav').inert = true; document.body.style.overflow = 'hidden'; wake(true); musikAn(); enter(Math.min(w?.k || 0, steps.length - 1), 'rest'); clearInterval(R.iv); R.iv = setInterval(tick, 100); { const r = R; pingpong(() => (R !== r || r.fin ? false : $('.pp', player)), { schlag: () => musik.schlag(), laeuft: () => R.ph === 'work' && !R.paused && !R.lesen }); }
+  toastEl.classList.remove('on'); player.hidden = false; oeffne(player); leiste(false); main.inert = $('#nav').inert = true; document.body.style.overflow = 'hidden'; wake(true); musikAn(); enter(Math.min(w?.k || 0, steps.length - 1), 'rest'); clearInterval(R.iv); R.iv = setInterval(tick, 100); { const r = R; tropfen(() => (R !== r || r.fin ? false : $('.tropfen', player)), { schlag: () => musik.schlag(), laeuft: () => R.ph === 'work' && !R.paused && !R.lesen }); }
 }
 let probeT = 0;
 const probe = () => { if (R) return; if (!(ac = wach())) return; clearTimeout(probeT); musik.start(ac, X.vol()); probeT = setTimeout(() => { if (!R) { musik.stop(2); ruhe(2500); } }, 8000); };
 const toeneAn = () => prefs().sound || prefs().voice || X.mus();
 const musikAn = () => { if (R && !R.fin && !R.paused) laut(toeneAn()); musik.stil(prefs().mstil); if (R && !R.fin && !R.paused && X.mus()) musik.start(ac, X.vol()); else musik.stop(); };
+const TROPF = `<svg class="tropfen" viewBox="0 0 108 108" aria-hidden="true">${Array.from({ length: TROPFEN }, (_, i) => `<circle cx="54" cy="4.8" r="${(4.6 - i * .13).toFixed(2)}"/>`).join('')}</svg>`;
 function enter(k, ph, o = {}) { // warte: kein Countdown, es geht erst auf Antippen los. gleich: ohne Pause direkt weiter
   if (k >= R.steps.length) return finish();
   const s = R.steps[k], e = BY[s.it.e]; Object.assign(R, { k, ph, beep: 9, warte: !!o.warte }); merke();
@@ -406,9 +407,8 @@ function draw() {
   const pan = `<div class="t"><h2${e.n.length > 22 ? ' class="lang"' : ''}>${e.n}</h2><button class="ic" data-a="info" aria-label="Erklärung zu ${e.n}">${I('info')}</button></div>
   <p class="lage">${[lage, s.side && !(rest && s.side === 2 && (R.warte || !R.paused)) ? `Seite ${s.side} von 2` : ''].filter(Boolean).join(', ') || (reps ? 'In deinem Tempo' : 'Halten und ruhig atmen')}</p>
   <div class="clock" role="timer">${reps ? `<span>${s.it.v}</span><small>Mal</small>` : `<span id="clk">${mmss(rest ? s.it.v : R.left)}</span>`}</div>
-  <div class="pp${rest ? ' aus' : ''}" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="ctl"><button class="sq" data-a="pv" aria-label="Zurück">${I('prev')}</button>
-  <button class="main ${cd ? 'gleich' : reps && !rest ? 'neben' : ''}" data-a="${rest && (R.warte || !R.paused) ? 'skip' : 'pp'}" style="--fort:${rest ? R.left / R.total : 0}" aria-label="${R.warte ? 'Jetzt starten' : R.paused ? 'Weiter' : rest ? 'Jetzt starten' : 'Pause'}">${cd ? '<svg class="vorlauf" viewBox="0 0 102 102" aria-hidden="true"><circle cx="51" cy="51" r="48"/><circle cx="51" cy="51" r="48" pathLength="100"/></svg>' : ''}${cd ? `<span class="zahl" id="vor" aria-hidden="true">${Math.ceil(R.left)}</span>` : I(R.paused || R.warte ? 'play' : 'pause')}</button>
+  <button class="main ${cd ? 'gleich' : reps && !rest ? 'neben' : ''}" data-a="${rest && (R.warte || !R.paused) ? 'skip' : 'pp'}" style="--fort:${rest ? R.left / R.total : 0}" aria-label="${R.warte ? 'Jetzt starten' : R.paused ? 'Weiter' : rest ? 'Jetzt starten' : 'Pause'}">${cd ? '<svg class="vorlauf" viewBox="0 0 102 102" aria-hidden="true"><circle cx="51" cy="51" r="48"/><circle cx="51" cy="51" r="48" pathLength="100"/></svg>' : ''}${cd ? `<span class="zahl" id="vor" aria-hidden="true">${Math.ceil(R.left)}</span>` : (rest ? '' : TROPF) + I(R.paused || R.warte ? 'play' : 'pause')}</button>
   <button class="sq" data-a="nx" aria-label="Überspringen">${I('next')}</button></div>
   ${reps ? `<button class="alle" data-a="ok"${rest ? ' style="visibility:hidden"' : ''}>${dn ? `<span class="pic ${dn.side === 2 ? 'mir' : ''}"><img src="${pic(dn.it.e)}" alt=""></span>` : ''}<span><small>${dn ? 'Weiter mit' : 'Letzte Übung'}</small><b>${dn ? (s.side === 1 ? 'Andere Seite' : BY[dn.it.e].n) : 'Training abschließen'}</b></span><i class="knopf" aria-hidden="true">${I(dn ? 'chev' : 'ok')}</i></button>` : ''}`; // unsichtbar beim Bereitmachen, damit beim Start nichts verrutscht
   if (first) {
