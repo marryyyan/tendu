@@ -421,7 +421,7 @@ function info() {
   open(`<div class="body"><div><h2>${e.n}</h2>${e.fr ? `<p class="soft">${e.fr}</p>` : ''}</div><ol class="steps">${e.d.map((d) => `<li>${d}</li>`).join('')}</ol><div class="tip"><b>Darauf achten</b>${e.tip}</div>${gymTipp(e)}${echt(e)}<button class="btn o full" data-a="spin">${I('turn')}Figur drehen</button><button class="btn full" data-a="close">Weiter üben</button></div>`, 'info');
 }
 function pause(on) { if (!R || R.fin) return; R.paused = on; R.t = performance.now(); if (on) merke(); if (!on) wach(toeneAn()); stage.play(!on && !calm.matches); wake(!on); musikAn(); draw(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (R && !R.fin && !R.paused) pause(true); } else if (R && !R.paused) wake(true); });
+document.addEventListener('visibilitychange', () => { if (stage.box?.bild) stage.stop(); else if (!document.hidden) stage.frame(); if (document.hidden) { if (R && !R.fin && !R.paused) pause(true); } else if (R && !R.paused) wake(true); });
 function log() { vergiss(); return eintrag({ p: R.p, active: R.active, done: [...R.done], u: Date.now() }); }
 addEventListener('pagehide', merke);
 const urteil = (v) => `<div class="urteil" role="group" aria-label="Wie war das Training?"><p id="utext">${v === undefined ? 'Wie war es?' : v ? `Alles klar. Dein Programm und automatische Pläne werden ${v > 0 ? 'etwas länger' : 'etwas kürzer'} gehalten.` : 'Prima, dann bleibt es so.'}</p><div>${[[1, 'leicht', 'Zu leicht'], [0, 'passt', 'Genau richtig'], [-1, 'schwer', 'Zu schwer']].map(([k, i, n]) => `<button data-a="urteil" data-v="${k}" aria-pressed="${v === k}">${I(i)}<span>${n}</span></button>`).join('')}</div></div>`;

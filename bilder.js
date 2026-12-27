@@ -36,15 +36,24 @@ function tanz(st, c, normalize) { // Tanzfolge für die Ladeanimation als Bildra
 }
 
 // ---------- Ablage auf dem Handy ----------
-let db, urls = null; const K = (p, f) => `${p}/${f}`;
+let db, urls = null, roh = null, neuT = 0; const K = (p, f) => `${p}/${f}`;
 const open = () => (db ||= new Promise((ok, no) => { const r = indexedDB.open('tendu-bilder', 1); r.onupgradeneeded = () => r.result.createObjectStore('b', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }).catch((e) => { db = null; throw e; }));
 const tx = async (mode, f) => { const d = await open(); return new Promise((ok, no) => { const t = d.transaction('b', mode), r = f(t.objectStore('b')); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); };
 export const eigen = (id) => urls?.[id];
 function setze(bilder) {
-  const alt = urls; urls = bilder && Object.fromEntries(Object.entries(bilder).map(([k, v]) => [k, URL.createObjectURL(new Blob([v.b], { type: v.t }))]));
+  const alt = urls; roh = bilder; urls = bilder && Object.fromEntries(Object.entries(bilder).map(([k, v]) => [k, URL.createObjectURL(new Blob([v.b], { type: v.t }))]));
   const h = document.documentElement; if (urls?._tanz) { h.style.setProperty('--tanz', `url(${urls._tanz})`); h.dataset.eigen = ''; } else { h.style.removeProperty('--tanz'); delete h.dataset.eigen; }
   if (alt) setTimeout(() => Object.values(alt).forEach((u) => URL.revokeObjectURL(u)), 4000);
 }
+// iOS wirft im Hintergrund manchmal die Adressen der eigenen Bilder weg, dann bliebe die Figur leer. Aus den Daten im Arbeitsspeicher entstehen neue.
+const kennt = (im) => decodeURIComponent((im.getAttribute('src') || '').split('#f=')[1] || ''), eigenes = (im) => (im.getAttribute('src') || '').startsWith('blob:') && kennt(im), fehl = new WeakMap();
+function frisch() { neuT = performance.now(); setze(roh); document.querySelectorAll('img[src^="blob:"]').forEach((im) => { const id = eigenes(im); if (id && urls[id]) im.src = `${urls[id]}#f=${id}`; }); }
+document.addEventListener('error', (e) => {
+  const im = e.target, id = im.tagName === 'IMG' && eigenes(im); if (!id) return; const n = (fehl.get(im) || 0) + 1; fehl.set(im, n);
+  if (n > 2 || !urls?.[id]) im.src = `thumbs/${document.documentElement.dataset.farbe}/${id}.webp#f=${id}`; // klappt es gar nicht, zeigt das mitgelieferte Bild die Figur
+  else if (!im.getAttribute('src').startsWith(urls[id]) || performance.now() - neuT < 1500) im.src = `${urls[id]}#f=${id}`; else frisch();
+}, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && urls?._hero) fetch(urls._hero).then((r) => r.blob()).catch(() => { if (urls) frisch(); }); });
 export const standard = () => setze(null);
 export async function lade(p, f) { const r = await tx('readonly', (s) => s.get(K(p, f))); if (r?.stand !== STAND) return false; setze(r.b); return true; }
 export async function erzeuge(p, f, melde = () => {}) {
