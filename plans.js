@@ -19,6 +19,15 @@ export const TEMPLATES = [
   T('v-fuss', 'Spann und starke Füße', ['pointflex', 'releve', 'bandpoint', 'wade', 'soleus', 'zehensitz', 'spannkniend', ['beinewand', 60]]),
   T('v-abend', 'Abends loslassen', [['vorbeugesitz', 60], 'schmetterling', 'liegedreh', 'happybaby', 'knieumarmen', ['wandgraetsche', 120], 'ruhe']),
 ];
+// Kurze Einheiten für zwischendurch, ohne Geräte und ohne Vorkenntnisse. zeit: wann sie besonders passen (Stunde von, bis)
+const K = (zeit, ...a) => ({ ...T(...a), zeit });
+export const KURZ = [
+  K([5, 11], 'k-wach', 'Wach werden', ['nacken', 'schulterkreis', ['katzekuh', 8], ['abrollen', 4], ['hund', 8]]),
+  K([12, 18], 'k-sitz', 'Nach dem Sitzen', ['nacken', ['katzekuh', 8], ['ausfall', 30], 'sphinx']),
+  K([19, 29], 'k-schlaf', 'Vor dem Schlafen', [['vorbeugesitz', 40], 'liegedreh', 'knieumarmen', ['kind', 40]]),
+  K([0, 0], 'k-fuss', 'Füße und Arches', ['pointflex', 'kurzerfuss', 'zehenheben', 'spannhand']),
+  K([0, 0], 'k-huefte', 'Hüfte öffnen', [['schmetterling', 40], 'figurvier', ['graetschsitz', 40], 'kind']),
+];
 
 const round5 = (x) => Math.max(10, Math.round(x / 5) * 5);
 const SHARE = { warm: .2, aktiv: .2, dehn: .48, cool: .12 };

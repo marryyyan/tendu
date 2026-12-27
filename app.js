@@ -1,5 +1,5 @@
 import { EX, BY, GROUPS, GOALS, MUSCLES, EQUIP, LEVELS, LEVEL_INFO, WORDS } from './exercises.js';
-import { TEMPLATES, planTime, secs, item, generate, swap, SWITCH } from './plans.js';
+import { TEMPLATES, KURZ, planTime, secs, item, generate, swap, SWITCH } from './plans.js';
 import { S, list, get, put, del, uid, connect, status, backup, restore } from './store.js';
 import { THEMES, paint, mark } from './logo.js';
 import { P, I, T } from './icons.js';
@@ -77,9 +77,12 @@ const week = () => { // Mo–So mit Minuten je Tag
 const goalText = (n) => { const g = prefs().week; return g ? (n >= g ? `Wochenziel geschafft: ${n} von ${g}` : `${n} von ${g} Einheiten`) : `${n} ${n === 1 ? 'Einheit' : 'Einheiten'}`; };
 const tplCard = (p) => `<div class="tc"><button class="t" data-a="tpl" data-v="${p.id}"><span class="pic">${img(p.items[Math.floor(p.items.length * .6)].e)}</span><h3>${p.n}</h3><span class="soft sm">${mins(planTime(p))}, ${LEVELS[p.lv]}</span></button><button class="go" data-a="start" data-v="${p.id}" aria-label="${p.n} starten">${I('play')}</button></div>`;
 const kopfzeile = (t, davor = '', extra = '') => `<header class="large">${davor ? `<p class="soft">${davor}</p>` : ''}<h1>${t}</h1>${extra}</header>`;
-// „Heute“: ein nächster Schritt, die Woche, höchstens ein Vorschlag
+const kurz = () => { const h = new Date().getHours(), s = h < 5 ? h + 24 : h, p = (k) => (s >= k.zeit[0] && s <= k.zeit[1] ? 0 : 1); return [...KURZ].sort((a, b) => p(a) - p(b)); }; // was zur Tageszeit passt, zuerst
+const heuteTag = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const uebungDesTages = () => { const l = EX.filter((e) => e.lv <= (level() ?? 0) && !e.eq.length && !belastet(e.id, zw())); return l[heuteTag() * (l.length % 37 ? 37 : 31) % l.length]; };
+// „Heute“: der nächste Schritt, etwas Kurzes, die Woche, Übung und Wort des Tages, höchstens ein Vorschlag
 function home() {
-  const own = list('plan').sort((a, b) => b.u - a.u), lv = level(), mine = own.find((p) => p.items.length), top = mine || vorlagen()[0], w = week(), pr = X.hero(), of = !R && offen(), ziel = prefs().week, z = zw();
+  const own = list('plan').sort((a, b) => b.u - a.u), lv = level(), mine = own.find((p) => p.items.length), top = mine || vorlagen()[0], w = week(), pr = X.hero(), of = !R && offen(), ziel = prefs().week, z = zw(), ue = uebungDesTages();
   const h = of ? { a: 'wfrag', k: 'Noch nicht fertig', h: esc(of.p.n), t: `${of.done.length} von ${of.p.items.length} Übungen geschafft`, b: `<button class="btn" data-a="wja">${I('play')}Weitermachen</button>` }
     : pr ? { ...pr, k: PROGRAMS[get('prog').p].n } : { a: mine ? 'edit' : 'tpl', v: esc(top.id), k: 'Dein nächstes Training', h: esc(top.n), t: `${mins(planTime(top))}, ${top.items.length} Übungen`, b: `<button class="btn" data-a="start" data-v="${esc(top.id)}">${I('play')}Training starten</button>` };
   const tipp = X.monatBanner() || X.messBanner() || install() || (!prefs().look && !prefs().lkneu ? `<button class="ban kl" data-a="figur">${T('person')}<span><b>Gestalte deine Tänzerin</b><small>Gesicht, Hautton, Frisur und Haarfarbe</small></span>${I('chev')}</button>` : '') || X.banner();
@@ -87,7 +90,9 @@ function home() {
   <div class="hero"><img src="${pic('_hero')}" alt=""><button class="t" data-a="${h.a}" ${h.v ? `data-v="${h.v}"` : ''}><small>${h.k}</small><h2>${h.h}</h2><span>${h.t}</span></button>${h.b}</div>
   <button class="leise" data-a="zwickt">${I('herz')}<span>${z.length ? `Heute geschont: ${namen(z)}` : 'Zwickt heute etwas?'}</span>${I('chev')}</button>
   ${lv === null ? `<section class="sec"><header><h2>Wo stehst du gerade?</h2></header>${levelOpts()}</section>` : ''}
-  <section class="sec"><header><h2>Diese Woche</h2><button class="mehr" data-a="tab" data-v="verlauf">Fortschritt${I('chev')}</button></header><div class="karte wk"><p><b>${w.n}</b>${ziel ? ` von ${ziel} Trainings` : w.n === 1 ? ' Training' : ' Trainings'}</p>${ziel && w.n >= ziel ? `<span class="fertig">${I('ok')}Ziel geschafft</span>` : '<span></span>'}<ol aria-hidden="true">${w.d.map(([x, m]) => `<li class="${m ? 'on' : ''}${+x === +w.now ? ' now' : ''}"><i>${m ? I('ok') : ''}</i>${x.toLocaleDateString('de-DE', { weekday: 'short' }).slice(0, 2)}</li>`).join('')}</ol></div></section>
+  <section class="sec"><header><h2>Kurz zwischendurch</h2></header><div class="hs">${kurz().map(tplCard).join('')}</div></section>
+  <section class="sec"><header><h2>Diese Woche</h2><button class="mehr" data-a="tab" data-v="verlauf">Fortschritt${I('chev')}</button></header><div class="karte wk"><p><b>${w.n}</b>${ziel ? ` von ${ziel} Trainings` : w.n === 1 ? ' Training' : ' Trainings'}</p>${ziel && w.n >= ziel ? `<span class="fertig">${I('ok')}Ziel geschafft</span>` : '<span></span>'}<ol aria-hidden="true">${w.d.map(([x, m]) => `<li class="${m ? 'on' : ''}${+x === +w.now ? ' now' : ''}"><i>${m ? I('ok') : ''}</i>${x.toLocaleDateString('de-DE', { weekday: 'short' }).slice(0, 2)}</li>`).join('')}</ol>${X.naechster()}</div></section>
+  <section class="sec"><header><h2>Entdecken</h2></header><div class="duo">${ue ? `<button data-a="ex" data-v="${ue.id}"><span class="pic">${img(ue.id)}</span><small>Übung des Tages</small><b>${ue.n}</b><em>${amount(item(ue.id))}</em></button>` : ''}${X.wortDesTages(heuteTag())}</div></section>
   ${tipp ? `<section class="sec"><header><h2>Vorschlag</h2></header>${tipp}</section>` : ''}`;
 }
 const vorlagen = () => { const lv = level(), d = (t) => (lv === null ? t.lv : t.lv <= lv ? lv - t.lv : 10 + t.lv); return [...TEMPLATES].sort((a, b) => d(a) - d(b)); }; // zuerst, was zum Level passt
@@ -440,7 +445,7 @@ const lookBox = () => { lk ||= look(prefs().look); return `<div class="lkb"><div
 const lookZeig = async () => { const b = $('#lkst'); if (!b) return; const { POSEN } = await import('./posen.js'); if (b.isConnected && await stage.show(b, KOPF(POSEN), { wer: kennung(lk) })) { stage.play(false); stage.zieh(kennung(lk)); } };
 const lookNeu = () => { abgleich($('#lkw'), lookWahl()); if (stage.box?.id === 'lkst') stage.zieh(kennung(lk)).catch(() => {}); };
 function lookNimm() { const alt = figur(); setPrefs({ look: { ...lk } }); lk = null; if (figur() !== alt || !eigen('_hero')) male(figur(), farbe()).then(() => { if (!flow.hidden && ob && ob.step > 1) drawFlow(''); }, () => {}); }
-const plan = (id) => get(id) || TEMPLATES.find((t) => t.id === id);
+const plan = (id) => get(id) || [...TEMPLATES, ...KURZ].find((t) => t.id === id);
 const A = {
   wfrag, wja: () => { const w = offen(); if (w) los(w.p, w); else close(); }, wnein: () => { const w = offen(); if (w) eintrag(w); vergiss(); soft(); if (w?.done.length) toast('Was du geschafft hast, steht im Verlauf'); },
   losalt: () => { const w = wahl; wahl = null; if (w) los(w.p); }, losneu: () => { const w = wahl; wahl = null; if (w) { const { neu, weg, ...p } = w.q; los({ ...p, id: undefined }); } },
